@@ -3,10 +3,10 @@
 .SYNOPSIS
     One-line updater for DOpusWhisper from GitHub Releases.
 .EXAMPLE
-    irm https://raw.githubusercontent.com/HedleyLamaar/DOpusWhisper/main/installer/Update-DOpusWhisper.ps1 | iex
+    irm https://raw.githubusercontent.com/HedleyLamaar/DOpus-Transcribe/main/installer/Update-DOpusWhisper.ps1 | iex
 #>
 param(
-    [string]$Repo = "HedleyLamaar/DOpusWhisper",
+    [string]$Repo = "HedleyLamaar/DOpus-Transcribe",
     [switch]$DownloadDiarizationModels
 )
 

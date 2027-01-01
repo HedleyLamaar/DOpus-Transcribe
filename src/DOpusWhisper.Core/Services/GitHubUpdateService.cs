@@ -20,12 +20,12 @@ public sealed record UpdateCheckResult(
 public sealed class GitHubUpdateService
 {
     public const string Owner = "HedleyLamaar";
-    public const string Repo = "DOpusWhisper";
+    public const string Repo = "DOpus-Transcribe";
     public const string AuthorName = "Berkeley Goodloe";
     public const string GitHubProfileUrl = "https://github.com/HedleyLamaar";
-    public const string GitHubRepoUrl = "https://github.com/HedleyLamaar/DOpusWhisper";
-    public const string LatestReleaseApiUrl = "https://api.github.com/repos/HedleyLamaar/DOpusWhisper/releases/latest";
-    public const string FallbackDownloadUrl = "https://github.com/HedleyLamaar/DOpusWhisper/releases/latest/download/DOpusWhisper-win-x64.zip";
+    public const string GitHubRepoUrl = "https://github.com/HedleyLamaar/DOpus-Transcribe";
+    public const string LatestReleaseApiUrl = "https://api.github.com/repos/HedleyLamaar/DOpus-Transcribe/releases/latest";
+    public const string FallbackDownloadUrl = "https://github.com/HedleyLamaar/DOpus-Transcribe/releases/latest/download/DOpusWhisper-win-x64.zip";
     public const string AssetFileName = "DOpusWhisper-win-x64.zip";
     public const string LicenseSummary = "Free to use without modification.";
 

@@ -24,7 +24,7 @@ public sealed class GitHubUpdateServiceTests
         {
           "tag_name": "v1.0.5",
           "name": "v1.0.5 - New Features",
-          "html_url": "https://github.com/HedleyLamaar/DOpusWhisper/releases/tag/v1.0.5",
+          "html_url": "https://github.com/HedleyLamaar/DOpus-Transcribe/releases/tag/v1.0.5",
           "body": "Bug fixes and improvements.",
           "published_at": "2027-01-02T12:00:00Z",
           "assets": [
@@ -34,7 +34,7 @@ public sealed class GitHubUpdateServiceTests
             },
             {
               "name": "DOpusWhisper-win-x64.zip",
-              "browser_download_url": "https://github.com/HedleyLamaar/DOpusWhisper/releases/download/v1.0.5/DOpusWhisper-win-x64.zip"
+              "browser_download_url": "https://github.com/HedleyLamaar/DOpus-Transcribe/releases/download/v1.0.5/DOpusWhisper-win-x64.zip"
             }
           ]
         }
@@ -47,8 +47,8 @@ public sealed class GitHubUpdateServiceTests
         Assert.Equal("1.0.5", result.LatestVersion);
         Assert.Equal("v1.0.5", result.TagName);
         Assert.Equal("v1.0.5 - New Features", result.ReleaseName);
-        Assert.Equal("https://github.com/HedleyLamaar/DOpusWhisper/releases/tag/v1.0.5", result.ReleaseUrl);
-        Assert.Equal("https://github.com/HedleyLamaar/DOpusWhisper/releases/download/v1.0.5/DOpusWhisper-win-x64.zip", result.DownloadUrl);
+        Assert.Equal("https://github.com/HedleyLamaar/DOpus-Transcribe/releases/tag/v1.0.5", result.ReleaseUrl);
+        Assert.Equal("https://github.com/HedleyLamaar/DOpus-Transcribe/releases/download/v1.0.5/DOpusWhisper-win-x64.zip", result.DownloadUrl);
         Assert.Equal("Bug fixes and improvements.", result.ReleaseNotes);
         Assert.NotNull(result.PublishedAt);
     }
@@ -60,7 +60,7 @@ public sealed class GitHubUpdateServiceTests
         {
           "tag_name": "v1.0.4",
           "name": "v1.0.4",
-          "html_url": "https://github.com/HedleyLamaar/DOpusWhisper/releases/tag/v1.0.4",
+          "html_url": "https://github.com/HedleyLamaar/DOpus-Transcribe/releases/tag/v1.0.4",
           "assets": []
         }
         """;

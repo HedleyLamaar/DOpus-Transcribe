@@ -1,4 +1,4 @@
-name: Release DOpusWhisper
+name: Release DOpus Transcribe
 
 on:
   push:
