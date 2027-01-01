@@ -1,0 +1,46 @@
+<Window x:Class="DOpusWhisper.App.Views.SpeakerRenameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rename Speaker"
+        Width="360" Height="210"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BgBase}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="PromptText"
+                   Text="Rename speaker across all matching turns:"
+                   FontSize="12"
+                   Foreground="{StaticResource TextMuted}"
+                   Margin="0,0,0,8" />
+
+        <TextBox x:Name="SpeakerNameBox"
+                 Grid.Row="1"
+                 Margin="0,0,0,10"
+                 FontSize="13" />
+
+        <CheckBox x:Name="SaveProfileCheck"
+                  Grid.Row="2"
+                  Content="Save / update voice profile for future recordings"
+                  IsChecked="True"
+                  Margin="0,0,0,6" />
+
+        <TextBlock Grid.Row="3"
+                   Text="If a profile with this name already exists, this speaker's voice embedding will be added to improve accuracy."
+                   TextWrapping="Wrap"
+                   FontSize="11"
+                   Foreground="{StaticResource TextMuted}" />
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Style="{StaticResource DarkButton}" Width="74" Margin="0,0,8,0" IsCancel="True" />
+            <Button Content="Apply" Style="{StaticResource AccentButton}" Width="74" IsDefault="True" Click="OnApplyClick" />
+        </StackPanel>
+    </Grid>
+</Window>

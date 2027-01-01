@@ -1,0 +1,325 @@
+<Window x:Class="DOpusWhisper.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DOpus Whisper Settings"
+        Width="740" Height="560"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Background="{StaticResource BgBase}">
+    <Grid Margin="12">
+        <Grid.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding Draft.UiScale}" ScaleY="{Binding Draft.UiScale}" />
+        </Grid.LayoutTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TabControl Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}">
+            <!-- Tab 1: Engine & Model -->
+            <TabItem Header="Engine &amp; Model">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="Whisper Executable (read-only folder supported)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Draft.WhisperCliPath, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseWhisperCliCommand}" />
+                        </Grid>
+
+                        <TextBlock Text="Models Folder" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Draft.ModelsDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="1" Content="Rescan" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding RescanModelsCommand}" />
+                            <Button Grid.Column="2" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseModelsDirCommand}" />
+                        </Grid>
+
+                        <TextBlock Text="Active Model (.bin)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <ComboBox ItemsSource="{Binding DiscoveredModels}" SelectedItem="{Binding Draft.SelectedModelPath, Mode=TwoWay}" IsEditable="True" Margin="0,0,0,10" />
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Language" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                                <ComboBox ItemsSource="{Binding AvailableLanguages}" SelectedItem="{Binding Draft.Language, Mode=TwoWay}" IsEditable="True" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                <TextBlock Text="Custom Vocabulary / Initial Prompt (--prompt)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                                <TextBox Text="{Binding Draft.InitialPrompt, UpdateSourceTrigger=PropertyChanged}" ToolTip="Proper nouns, acronyms, or domain jargon to guide Whisper spelling." />
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox Content="Silence / Hallucination Guard (--no-speech-thold &amp; -mc 0)" IsChecked="{Binding Draft.EnableHallucinationGuard, Mode=TwoWay}" Margin="0,0,0,6" />
+                        <StackPanel Orientation="Horizontal" Margin="20,0,0,10">
+                            <TextBlock Text="No-speech threshold:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11" Foreground="{StaticResource TextMuted}" />
+                            <TextBox Text="{Binding Draft.NoSpeechThreshold, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                        </StackPanel>
+
+                        <CheckBox Content="Enable Silero VAD (--vad) when model path is set" IsChecked="{Binding Draft.EnableVad, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Draft.VadModelPath, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseVadModelCommand}" />
+                        </Grid>
+
+                        <CheckBox Content="Keep model warm using whisper-server.exe (auto-unloads after idle timeout)" IsChecked="{Binding Draft.UseWarmServer, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="20,0,0,10">
+                            <TextBlock Text="Idle unload (min):" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
+                            <TextBox Text="{Binding Draft.ServerIdleUnloadMinutes}" Width="46" Margin="0,0,14,0" />
+                            <TextBlock Text="Port:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
+                            <TextBox Text="{Binding Draft.ServerPort}" Width="60" />
+                        </StackPanel>
+
+                        <TextBlock Text="Optional FFmpeg Path (leave blank to auto-detect on PATH — unlocks .m4a/.mp4/.mkv/.opus)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Draft.FfmpegPath, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseFfmpegCommand}" />
+                        </Grid>
+
+                        <TextBlock Text="Extra whisper-cli flags" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding Draft.ExtraCliArgs, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Output & Saving -->
+            <TabItem Header="Output &amp; Saving">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="Default Save Behavior (turn both off to prompt Save As on completion)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6" />
+                        <CheckBox Content="Auto-save in the same folder as the audio file" IsChecked="{Binding AutoSaveSameFolder, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Auto-save to default output folder below" IsChecked="{Binding AutoSaveDefaultFolder, Mode=TwoWay}" Margin="0,0,0,6" />
+
+                        <TextBlock Text="Default Output Folder" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Draft.DefaultOutputFolder, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseDefaultOutputCommand}" />
+                        </Grid>
+
+                        <CheckBox Content="Skip files that already have a matching transcript" IsChecked="{Binding Draft.SkipAlreadyTranscribed, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Copy transcript to clipboard automatically on completion" IsChecked="{Binding Draft.CopyToClipboardOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Restore previous DOpus right pane (Viewer/Metadata) when closing panel" IsChecked="{Binding Draft.RestorePreviousPaneOnClose, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Dock inside right side of windowed Listers even when screen room exists" IsChecked="{Binding Draft.DockInsideWhenRoom, Mode=TwoWay}" Margin="0,0,0,10" />
+
+                        <CheckBox Content="Apply Directory Opus color label after transcribing" IsChecked="{Binding Draft.ApplyDOpusLabelOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding Draft.DOpusLabelName, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" Margin="20,0,0,12" />
+
+                        <TextBlock Text="Optional Post-Transcribe Hook Command" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding Draft.PostTranscribeHookCommand, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,3" />
+                        <TextBlock Text="Placeholders: {audio}, {transcript}, {dir}, {stem}, {model}, {language}" FontSize="10" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12" />
+
+                        <TextBlock Text="UI &amp; Display" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
+                                    <Run Text="UI Scale (" /><Run Text="{Binding Draft.UiScale, StringFormat=P0}" /><Run Text=")" />
+                                </TextBlock>
+                                <Slider Minimum="0.85" Maximum="1.60" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding Draft.UiScale, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
+                                    <Run Text="Transcript Font Size (" /><Run Text="{Binding Draft.ResultFontSize, StringFormat=F0}" /><Run Text=" pt)" />
+                                </TextBlock>
+                                <Slider Minimum="10" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Draft.ResultFontSize, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
+                                    <Run Text="Docked Width (" /><Run Text="{Binding Draft.DockedWidth}" /><Run Text=" px)" />
+                                </TextBlock>
+                                <Slider Minimum="340" Maximum="800" TickFrequency="20" IsSnapToTickEnabled="True"
+                                        Value="{Binding Draft.DockedWidth, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 3: Watched Folders -->
+            <TabItem Header="Watched Folders">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Monitored folders default to Manual Triage so you can preview, transcribe, or silently recycle unwanted files."
+                               TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8" />
+
+                    <ListView Grid.Row="1" ItemsSource="{Binding WatchedFolders}" SelectedItem="{Binding SelectedWatchedFolder, Mode=TwoWay}" Margin="0,0,0,8">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Enabled" Width="56">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}" HorizontalAlignment="Center" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Folder Path" Width="250" DisplayMemberBinding="{Binding Path}" />
+                                <GridViewColumn Header="Arrival Mode" Width="130">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ComboBox ItemsSource="{Binding DataContext.ArrivalModes, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      SelectedItem="{Binding ArrivalMode, Mode=TwoWay}" Width="118" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="After Done" Width="130">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <ComboBox ItemsSource="{Binding DataContext.PostProcessActions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      SelectedItem="{Binding PostProcessAction, Mode=TwoWay}" Width="118" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Subdirs" Width="56">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding Recursive, Mode=TwoWay}" HorizontalAlignment="Center" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal">
+                        <Button Content="+ Add Folder…" Style="{StaticResource AccentButton}" Margin="0,0,8,0" Command="{Binding AddWatchedFolderCommand}" />
+                        <Button Content="Remove Selected" Style="{StaticResource DarkButton}" Command="{Binding RemoveWatchedFolderCommand}" />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 4: Voice Profiles & Diarization -->
+            <TabItem Header="Voice Profiles">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- One-click Sherpa-ONNX model download -->
+                    <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Offline Diarization Models (sherpa-onnx, ~33 MB total, zero Python)" FontSize="12" FontWeight="SemiBold" />
+                                <ProgressBar Value="{Binding ModelDownloadProgress, Mode=OneWay}" Minimum="0" Maximum="100" Margin="0,6,10,4"
+                                             Visibility="{Binding IsDownloadingModels, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="{Binding ModelDownloadStatus}" FontSize="11" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Download / Verify Models" Style="{StaticResource AccentButton}"
+                                    VerticalAlignment="Center" Command="{Binding DownloadSherpaModelsCommand}"
+                                    IsEnabled="{Binding IsDownloadingModels, Converter={StaticResource InvBool}}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Thresholds -->
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBlock Text="Voice match threshold:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding Draft.VoiceMatchThreshold}" Width="52" Margin="0,0,14,0" />
+                        <TextBlock Text="Cluster distance:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding Draft.DiarizationClusterThreshold}" Width="52" Margin="0,0,14,0" />
+                        <TextBlock Text="Speakers (-1 = auto):" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding Draft.ExpectedSpeakerCount}" Width="44" />
+                    </WrapPanel>
+
+                    <!-- Saved Profiles -->
+                    <ListView Grid.Row="2" ItemsSource="{Binding VoiceProfiles}" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}" Margin="0,0,0,8">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Speaker Name" Width="220" DisplayMemberBinding="{Binding Name}" />
+                                <GridViewColumn Header="Samples" Width="80" DisplayMemberBinding="{Binding SampleCount}" />
+                                <GridViewColumn Header="Dim" Width="70" DisplayMemberBinding="{Binding EmbeddingDim}" />
+                                <GridViewColumn Header="Updated" Width="150" DisplayMemberBinding="{Binding UpdatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <!-- Enroll Controls -->
+                    <WrapPanel Grid.Row="3">
+                        <TextBox Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" Width="160" Margin="0,0,6,0" ToolTip="Speaker name for new voice profile" />
+                        <Button Content="Enroll from Audio Clip…" Style="{StaticResource AccentButton}" Margin="0,0,6,0" Command="{Binding EnrollProfileFromClipCommand}" />
+                        <Button Content="Add Sample to Selected…" Style="{StaticResource DarkButton}" Margin="0,0,6,0" Command="{Binding AddSampleToProfileCommand}" />
+                        <Button Content="Delete Profile" Style="{StaticResource DangerButton}" Command="{Binding DeleteProfileCommand}" />
+                    </WrapPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 5: Diagnostics -->
+            <TabItem Header="Diagnostics">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ListView ItemsSource="{Binding DiagnosticChecks}">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Component" Width="200" DisplayMemberBinding="{Binding Name}" />
+                                <GridViewColumn Header="Status" Width="170">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding StatusText}" Foreground="{Binding IsOk, Converter={StaticResource StatusBrush}}" FontWeight="SemiBold" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Path / Detail" Width="300" DisplayMemberBinding="{Binding Detail}" />
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0" VerticalAlignment="Center">
+                        <Button Content="Re-run Environment Checks" Style="{StaticResource DarkButton}"
+                                Margin="0,0,8,0" Command="{Binding RunDiagnosticsCommand}" />
+                        <Button Content="Copy Diagnostics to Clipboard" Style="{StaticResource AccentButton}"
+                                Margin="0,0,12,0" Command="{Binding CopyDiagnosticsCommand}" />
+                        <TextBlock Text="{Binding DiagnosticsStatus}" Foreground="{StaticResource SuccessBrush}"
+                                   VerticalAlignment="Center" FontSize="12" />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Cancel" Style="{StaticResource DarkButton}" Width="80" Margin="0,0,8,0" IsCancel="True" />
+            <Button Content="Save Settings" Style="{StaticResource AccentButton}" Width="110" Command="{Binding SaveCommand}" />
+        </StackPanel>
+    </Grid>
+</Window>

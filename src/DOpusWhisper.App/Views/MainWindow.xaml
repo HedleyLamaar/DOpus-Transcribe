@@ -1,0 +1,324 @@
+<Window x:Class="DOpusWhisper.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DOpus Whisper Transcribe"
+        Width="440" Height="740"
+        MinWidth="340" MinHeight="420"
+        Background="{StaticResource BgBase}"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResizeWithGrip"
+        AllowDrop="True"
+        Drop="OnWindowDrop"
+        DragOver="OnWindowDragOver">
+
+    <Border BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+        <Border.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding UiScale}" ScaleY="{Binding UiScale}" />
+        </Border.LayoutTransform>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /> <!-- Header -->
+                <RowDefinition Height="Auto" /> <!-- Progress -->
+                <RowDefinition Height="Auto" /> <!-- Quick Options -->
+                <RowDefinition Height="*" />    <!-- Main Body (Queue + Results) -->
+                <RowDefinition Height="Auto" /> <!-- Status Footer -->
+            </Grid.RowDefinitions>
+
+            <!-- 1. Header Bar -->
+            <Border Grid.Row="0" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1"
+                    Padding="10,7" MouseLeftButtonDown="OnHeaderMouseDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="🎙" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Whisper Transcribe" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ComputeBadge}" FontSize="10" Foreground="{StaticResource TextMuted}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="{Binding PopOutButtonText}" ToolTip="{Binding PopOutTooltip}"
+                                Style="{StaticResource IconButton}" FontSize="11" Margin="0,0,2,0"
+                                Command="{Binding TogglePopOutCommand}" />
+                        <Button Content="⚙" ToolTip="Settings (Engine, Outputs, Watched Folders, Voice Profiles)"
+                                Style="{StaticResource IconButton}" Margin="0,0,2,0"
+                                Command="{Binding OpenSettingsCommand}" />
+                        <Button Content="✕" ToolTip="Close panel"
+                                Style="{StaticResource IconButton}"
+                                Command="{Binding CloseCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2. Active Progress Strip -->
+            <Border Grid.Row="1" Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1" Padding="10,8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding ActiveFileName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                <TextBlock Text="{Binding ActiveStage}" FontSize="11" Foreground="{StaticResource TextMuted}" />
+                                <TextBlock Text="  ·  " FontSize="11" Foreground="{StaticResource TextMuted}"
+                                           Visibility="{Binding ActiveSpeedText.Length, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="{Binding ActiveSpeedText}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Content="Cancel" Style="{StaticResource DangerButton}" Padding="8,3" FontSize="11"
+                                VerticalAlignment="Center"
+                                Command="{Binding CancelCommand}"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ProgressBar Value="{Binding ActiveProgress, Mode=OneWay}" Minimum="0" Maximum="100" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding ActiveProgress, StringFormat={}{0:0}%}"
+                                   FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}"
+                                   Width="38" TextAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- 3. Quick Options Bar -->
+            <Border Grid.Row="2" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1" Padding="10,6">
+                <StackPanel>
+                    <!-- Save Destination Switch (mutually exclusive; both OFF => Save As prompt) -->
+                    <WrapPanel Margin="0,0,0,5">
+                        <ToggleButton Content="Same Folder" Style="{StaticResource PillToggle}" Margin="0,0,4,2"
+                                      IsChecked="{Binding AutoSaveSameFolder, Mode=TwoWay}"
+                                      ToolTip="Auto-save transcript next to source audio file (turn both off to prompt Save As)" />
+                        <ToggleButton Content="Default Folder" Style="{StaticResource PillToggle}" Margin="0,0,6,2"
+                                      IsChecked="{Binding AutoSaveDefaultFolder, Mode=TwoWay}"
+                                      ToolTip="Auto-save transcript into configured default folder (turn both off to prompt Save As)" />
+                        <TextBlock Text="{Binding SaveModeIndicator}" FontSize="10" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="2,0,0,2" />
+                    </WrapPanel>
+
+                    <WrapPanel>
+                        <Button Content="{Binding ConflictButtonLabel}" Style="{StaticResource DarkButton}" Padding="7,2" FontSize="11" Margin="0,0,4,2"
+                                Command="{Binding ToggleConflictCommand}"
+                                ToolTip="Toggle conflict handling: Timestamped New File vs Overwrite" />
+                        <ToggleButton Content="Diarize" Style="{StaticResource PillToggle}" Margin="0,0,4,2"
+                                      IsChecked="{Binding EnableDiarization, Mode=TwoWay}"
+                                      ToolTip="Run offline speaker diarization and voice profile matching" />
+                        <ToggleButton Content="Timestamps" Style="{StaticResource PillToggle}" Margin="0,0,6,2"
+                                      IsChecked="{Binding IncludeTimestampsInTxt, Mode=TwoWay}"
+                                      ToolTip="Include [MM:SS] timestamps in plain text output" />
+                        <ToggleButton Content="TXT" Style="{StaticResource PillToggle}" Padding="6,2" Margin="0,0,2,2" IsChecked="{Binding FormatTxt, Mode=TwoWay}" />
+                        <ToggleButton Content="SRT" Style="{StaticResource PillToggle}" Padding="6,2" Margin="0,0,2,2" IsChecked="{Binding FormatSrt, Mode=TwoWay}" />
+                        <ToggleButton Content="VTT" Style="{StaticResource PillToggle}" Padding="6,2" Margin="0,0,2,2" IsChecked="{Binding FormatVtt, Mode=TwoWay}" />
+                        <ToggleButton Content="MD" Style="{StaticResource PillToggle}" Padding="6,2" Margin="0,0,0,2" IsChecked="{Binding FormatMd, Mode=TwoWay}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 4. Adaptive Body: Stacked when Docked, 2-Column Split when Popped Out -->
+            <Grid x:Name="BodyGrid" Grid.Row="3" Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="QueueRowDef" Height="Auto" MinHeight="120" />
+                    <RowDefinition x:Name="SplitterRowDef" Height="6" />
+                    <RowDefinition x:Name="ResultsRowDef" Height="*" MinHeight="140" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="LeftColDef" Width="*" />
+                    <ColumnDefinition x:Name="SplitterColDef" Width="0" />
+                    <ColumnDefinition x:Name="RightColDef" Width="0" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Queue / Watched Inbox Pane -->
+                <Border x:Name="QueuePane" Grid.Row="0" Grid.Column="0"
+                        Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="5" Padding="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Queue Header -->
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding QueueCountHeader}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" />
+                                <TextBlock Text="  ·  ● " FontSize="10" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding WatchingSummary}" FontSize="10" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="+ Add" Style="{StaticResource DarkButton}" Padding="6,2" FontSize="10"
+                                    Command="{Binding AddFilesCommand}" />
+                        </Grid>
+
+                        <!-- Queue ListView (Filename, Created, Length, Status) -->
+                        <ListView Grid.Row="1" ItemsSource="{Binding QueueItems}" SelectedItem="{Binding SelectedQueueItem, Mode=TwoWay}"
+                                  MaxHeight="210" MinHeight="90" x:Name="QueueListView"
+                                  FontSize="11" BorderThickness="1" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="✓" Width="26" DisplayMemberBinding="{Binding ExistingBadge}" />
+                                    <GridViewColumn Header="File" Width="155" DisplayMemberBinding="{Binding FileName}" />
+                                    <GridViewColumn Header="Created" Width="105" DisplayMemberBinding="{Binding CreatedFormatted}" />
+                                    <GridViewColumn Header="Len" Width="46" DisplayMemberBinding="{Binding DurationFormatted}" />
+                                    <GridViewColumn Header="State" Width="72" DisplayMemberBinding="{Binding StatusDisplay}" />
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+
+                        <!-- Inline Audio Preview Mini-Player -->
+                        <Border Grid.Row="2" Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="0,6,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Content="{Binding PlayPauseIcon}" Style="{StaticResource IconButton}" Padding="4,1" Command="{Binding TogglePlayPauseCommand}" ToolTip="Play / Pause selected audio" />
+                                <Button Grid.Column="1" Content="■" Style="{StaticResource IconButton}" Padding="4,1" Command="{Binding StopPreviewCommand}" ToolTip="Stop preview" />
+                                <Slider Grid.Column="2" Minimum="0" Maximum="{Binding PreviewDurationSeconds}" Value="{Binding PreviewPositionSeconds, Mode=TwoWay}"
+                                        VerticalAlignment="Center" Margin="6,0"
+                                        PreviewMouseLeftButtonDown="OnPreviewSliderDown"
+                                        PreviewMouseLeftButtonUp="OnPreviewSliderUp" />
+                                <TextBlock Grid.Column="3" Text="{Binding PreviewTimeText}" FontSize="10" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Queue Action Bar -->
+                        <WrapPanel Grid.Row="3" Margin="0,6,0,0">
+                            <Button Content="Transcribe" Style="{StaticResource AccentButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding TranscribeSelectedCommand}" />
+                            <Button Content="Run All" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding RunAllCommand}" />
+                            <Button Content="Remove" Style="{StaticResource DarkButton}" Padding="7,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding RemoveSelectedCommand}" ToolTip="Remove from queue only (keep file)" />
+                            <Button Content="🗑 Recycle" Style="{StaticResource DangerButton}" Padding="7,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding DeleteSelectedToRecycleCommand}" ToolTip="Move audio file to Recycle Bin (no confirmation)" />
+                            <Button Content="Clear Done" Style="{StaticResource DarkButton}" Padding="7,3" FontSize="11" Margin="0,0,0,2"
+                                    Command="{Binding ClearCompletedCommand}" />
+                        </WrapPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Adaptive GridSplitter -->
+                <GridSplitter x:Name="BodySplitter" Grid.Row="1" Grid.Column="0"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              Background="Transparent" ShowsPreview="True" />
+
+                <!-- Results Pane -->
+                <Border x:Name="ResultsPane" Grid.Row="2" Grid.Column="0"
+                        Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="5" Padding="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Results Header -->
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding ResultsTitle}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <ToggleButton Grid.Column="1" Content="Plain Text" Style="{StaticResource PillToggle}" Padding="6,2" FontSize="10"
+                                          IsChecked="{Binding ShowPlainTextResults, Mode=TwoWay}" />
+                        </Grid>
+
+                        <!-- Interactive Diarized Segments View (clickable speaker pills + click-to-seek timestamps) -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                      Visibility="{Binding ShowPlainTextResults, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                            <ItemsControl ItemsSource="{Binding SegmentRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1" Padding="6,5">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                                    <Button Content="{Binding StartTimestampShort}"
+                                                            ToolTip="Click to jump audio preview to this timestamp"
+                                                            Background="Transparent" BorderThickness="0" Padding="0,0,6,0"
+                                                            Foreground="{StaticResource AccentBrush}" FontSize="10" Cursor="Hand"
+                                                            Command="{Binding DataContext.SeekToSegmentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Visibility="{Binding HasSpeaker, Converter={StaticResource BoolToVis}}"
+                                                            ToolTip="Click to rename speaker or save voice profile"
+                                                            BorderThickness="0" Padding="6,1" Cursor="Hand"
+                                                            Background="{Binding SpeakerLabel, Converter={StaticResource SpeakerColor}}"
+                                                            Foreground="White" FontSize="10" FontWeight="SemiBold"
+                                                            Content="{Binding SpeakerLabel}"
+                                                            Command="{Binding DataContext.RenameSpeakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                                                                    <ContentPresenter />
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </StackPanel>
+                                                <TextBlock Grid.Row="1" Text="{Binding Text}" TextWrapping="Wrap"
+                                                           FontSize="{Binding DataContext.ResultFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                           LineHeight="20" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Plain Text Edit/Select View -->
+                        <TextBox Grid.Row="1" Text="{Binding PlainTextResult, Mode=OneWay}"
+                                 IsReadOnly="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" AcceptsReturn="True"
+                                 FontFamily="Consolas" FontSize="{Binding ResultFontSize}"
+                                 Visibility="{Binding ShowPlainTextResults, Converter={StaticResource BoolToVis}}" />
+
+                        <!-- Results Actions -->
+                        <WrapPanel Grid.Row="2" Margin="0,6,0,0">
+                            <Button Content="📋 Copy" Style="{StaticResource AccentButton}" Padding="9,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding CopyResultsCommand}" />
+                            <Button Content="💾 Save" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding SaveNowCommand}" />
+                            <Button Content="Save As…" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding SaveAsCommand}" />
+                            <Button Content="Open" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
+                                    Command="{Binding OpenSavedFileCommand}" />
+                            <Button Content="Clear" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,0,2"
+                                    Command="{Binding ClearResultsCommand}" />
+                        </WrapPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 5. Status Footer -->
+            <Border Grid.Row="4" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0" Padding="10,4">
+                <TextBlock Text="{Binding StatusMessage}" FontSize="10" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" />
+            </Border>
+        </Grid>
+    </Border>
+</Window>
