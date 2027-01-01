@@ -16,7 +16,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "=== DOpusWhisper Installer ===" -ForegroundColor Cyan
+Write-Host "=== DOpus Transcribe Installer ===" -ForegroundColor Cyan
 
 # 1. Prerequisite Checks
 function Test-DotNet8Desktop {
@@ -152,7 +152,7 @@ if ($DownloadDiarizationModels) {
 Write-Host ""
 Write-Host "Installation complete!" -ForegroundColor Green
 Write-Host "Next steps:"
-Write-Host "  1. In Directory Opus 13, verify 'DOpus Whisper Transcribe' is enabled under Preferences -> Toolbars -> Scripts."
+Write-Host "  1. In Directory Opus 13, verify 'DOpus Transcribe' is enabled under Preferences -> Toolbars -> Scripts."
 Write-Host "  2. Drag dopus\DOpusWhisper_Toolbar.dcf onto a toolbar (Customize mode)."
 Write-Host "  3. Follow dopus\ContextMenu_Setup.md to bind right-click menu items to .wav, .mp3, .flac, .ogg."
 Write-Host "  4. Open Settings (top-right gear) -> Voice Profiles to download diarization models if not passed -DownloadDiarizationModels."

@@ -140,7 +140,8 @@ public static class EnvironmentChecker
     public static string FormatReport(EnvironmentReport report, AppSettings settings)
     {
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("=== DOpusWhisper Environment Diagnostics ===");
+        sb.AppendLine("=== DOpus Transcribe Environment Diagnostics ===");
+        sb.AppendLine($"Version: v{GitHubUpdateService.GetCurrentVersionString()}");
         sb.AppendLine($"OS: {Environment.OSVersion}");
         sb.AppendLine($"AppData: {report.AppDataPath}");
         sb.AppendLine($"UI Scale: {settings.UiScale:P0} | Result Font Size: {settings.ResultFontSize:0.#}pt | Docked Width: {settings.DockedWidth:0}px");

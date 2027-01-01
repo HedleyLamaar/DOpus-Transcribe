@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <button backcol="none" display="both" label_pos="right" type="menu_button">
 	<label>Transcribe</label>
-	<tip>Close right panes and transcribe selected audio with local Whisper GPU (or toggle panel).</tip>
+	<tip>Close right panes and transcribe selected audio on your GPU (or toggle panel).</tip>
 	<icon1>#sound</icon1>
 	<function type="normal">
 		<instruction>WhisperTranscribe TOGGLE</instruction>
@@ -24,15 +24,15 @@
 	</button>
 	<button backcol="none" display="both" label_pos="right">
 		<label>Open Pop-Out Window</label>
-		<tip>Open DOpusWhisper in a spacious standalone 2-column window.</tip>
+		<tip>Open DOpus Transcribe in a spacious standalone 2-column window.</tip>
 		<icon1>#newtab</icon1>
 		<function type="normal">
 			<instruction>WhisperTranscribe PANEL POPOUT</instruction>
 		</function>
 	</button>
 	<button backcol="none" display="both" label_pos="right">
-		<label>Whisper Settings…</label>
-		<tip>Open DOpusWhisper settings (models, save modes, watched folders, voice profiles).</tip>
+		<label>Transcribe Settings…</label>
+		<tip>Open DOpus Transcribe settings (models, save modes, watched folders, voice profiles, updates).</tip>
 		<icon1>#prefs</icon1>
 		<function type="normal">
 			<instruction>WhisperTranscribe SETTINGS</instruction>

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using DOpusWhisper.Core.Models;
 using DOpusWhisper.Core.Services;
@@ -12,6 +13,7 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly VoiceProfileStore _profileStore;
     private readonly SherpaDiarizationService _diarizationService;
     private readonly SherpaModelManager _modelManager = new();
+    private readonly GitHubUpdateService _updateService = new();
     private readonly Action<AppSettings> _onSave;
 
     private string _newProfileName = string.Empty;
@@ -19,6 +21,14 @@ public sealed class SettingsViewModel : ObservableObject
     private string _diagnosticsStatus = string.Empty;
     private double _modelDownloadProgress;
     private bool _isDownloadingModels;
+    private bool _isCheckingUpdates;
+    private bool _isInstallingUpdate;
+    private bool _isUpdateAvailable;
+    private string _updateStatusText = "Click 'Check for Updates' to check GitHub for a newer release.";
+    private string _latestVersionTag = string.Empty;
+    private string _updateReleaseNotes = string.Empty;
+    private double _updateDownloadProgress;
+    private UpdateCheckResult? _latestUpdate;
     private WatchedFolderConfig? _selectedWatchedFolder;
     private VoiceProfile? _selectedProfile;
     private EnvironmentReport? _lastReport;
@@ -33,11 +43,63 @@ public sealed class SettingsViewModel : ObservableObject
     public WatchedArrivalMode[] ArrivalModes { get; } = [WatchedArrivalMode.ManualTriage, WatchedArrivalMode.AutoTranscribe];
     public PostProcessAction[] PostProcessActions { get; } = [PostProcessAction.Keep, PostProcessAction.MoveToProcessed, PostProcessAction.Recycle];
 
+    public string AppTitle => "DOpus Transcribe";
+    public string CurrentVersion => GitHubUpdateService.GetCurrentVersionString(typeof(SettingsViewModel).Assembly);
+    public string AuthorName => GitHubUpdateService.AuthorName;
+    public string GitHubProfileUrl => GitHubUpdateService.GitHubProfileUrl;
+    public string GitHubRepoUrl => GitHubUpdateService.GitHubRepoUrl;
+    public string LicenseText => GitHubUpdateService.LicenseSummary;
+
     public string NewProfileName { get => _newProfileName; set => SetProperty(ref _newProfileName, value); }
     public string ModelDownloadStatus { get => _modelDownloadStatus; set => SetProperty(ref _modelDownloadStatus, value); }
     public string DiagnosticsStatus { get => _diagnosticsStatus; set => SetProperty(ref _diagnosticsStatus, value); }
     public double ModelDownloadProgress { get => _modelDownloadProgress; set => SetProperty(ref _modelDownloadProgress, value); }
     public bool IsDownloadingModels { get => _isDownloadingModels; set => SetProperty(ref _isDownloadingModels, value); }
+
+    public bool IsCheckingUpdates
+    {
+        get => _isCheckingUpdates;
+        set
+        {
+            if (SetProperty(ref _isCheckingUpdates, value))
+            {
+                OnPropertyChanged(nameof(CanCheckForUpdates));
+            }
+        }
+    }
+
+    public bool IsInstallingUpdate
+    {
+        get => _isInstallingUpdate;
+        set
+        {
+            if (SetProperty(ref _isInstallingUpdate, value))
+            {
+                OnPropertyChanged(nameof(CanCheckForUpdates));
+                OnPropertyChanged(nameof(CanInstallUpdate));
+            }
+        }
+    }
+
+    public bool IsUpdateAvailable
+    {
+        get => _isUpdateAvailable;
+        set
+        {
+            if (SetProperty(ref _isUpdateAvailable, value))
+            {
+                OnPropertyChanged(nameof(CanInstallUpdate));
+            }
+        }
+    }
+
+    public bool CanCheckForUpdates => !IsCheckingUpdates && !IsInstallingUpdate;
+    public bool CanInstallUpdate => IsUpdateAvailable && !IsInstallingUpdate;
+
+    public string UpdateStatusText { get => _updateStatusText; set => SetProperty(ref _updateStatusText, value); }
+    public string LatestVersionTag { get => _latestVersionTag; set => SetProperty(ref _latestVersionTag, value); }
+    public string UpdateReleaseNotes { get => _updateReleaseNotes; set => SetProperty(ref _updateReleaseNotes, value); }
+    public double UpdateDownloadProgress { get => _updateDownloadProgress; set => SetProperty(ref _updateDownloadProgress, value); }
 
     public double UiScale
     {
@@ -103,6 +165,11 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand DeleteProfileCommand { get; }
     public RelayCommand RunDiagnosticsCommand { get; }
     public RelayCommand CopyDiagnosticsCommand { get; }
+    public RelayCommand OpenUrlCommand { get; }
+    public RelayCommand CheckForUpdatesCommand { get; }
+    public RelayCommand InstallUpdateCommand { get; }
+    public RelayCommand OpenUpdateDownloadUrlCommand { get; }
+    public RelayCommand OpenUpdateReleaseUrlCommand { get; }
     public RelayCommand SaveCommand { get; }
 
     public event EventHandler? RequestClose;
@@ -137,6 +204,20 @@ public sealed class SettingsViewModel : ObservableObject
         DeleteProfileCommand = new RelayCommand(DeleteSelectedProfile);
         RunDiagnosticsCommand = new RelayCommand(RunDiagnostics);
         CopyDiagnosticsCommand = new RelayCommand(CopyDiagnostics);
+        OpenUrlCommand = new RelayCommand(param =>
+        {
+            if (param is string url && !string.IsNullOrWhiteSpace(url)) OpenUrl(url);
+        });
+        CheckForUpdatesCommand = new RelayCommand(() => _ = CheckForUpdatesAsync());
+        InstallUpdateCommand = new RelayCommand(() => _ = InstallUpdateAsync());
+        OpenUpdateDownloadUrlCommand = new RelayCommand(() =>
+        {
+            if (!string.IsNullOrWhiteSpace(_latestUpdate?.DownloadUrl)) OpenUrl(_latestUpdate.DownloadUrl);
+        });
+        OpenUpdateReleaseUrlCommand = new RelayCommand(() =>
+        {
+            if (!string.IsNullOrWhiteSpace(_latestUpdate?.ReleaseUrl)) OpenUrl(_latestUpdate.ReleaseUrl);
+        });
         SaveCommand = new RelayCommand(SaveAndClose);
     }
 
@@ -269,6 +350,99 @@ public sealed class SettingsViewModel : ObservableObject
         _profileStore.Delete(SelectedProfile.Id);
         RefreshProfiles();
         SelectedProfile = VoiceProfiles.FirstOrDefault();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        if (IsCheckingUpdates || IsInstallingUpdate) return;
+        IsCheckingUpdates = true;
+        IsUpdateAvailable = false;
+        LatestVersionTag = string.Empty;
+        UpdateReleaseNotes = string.Empty;
+        UpdateStatusText = "Checking GitHub for updates...";
+
+        try
+        {
+            _latestUpdate = await _updateService.CheckForUpdatesAsync(CurrentVersion);
+            if (_latestUpdate.IsUpdateAvailable)
+            {
+                IsUpdateAvailable = true;
+                LatestVersionTag = _latestUpdate.TagName;
+                UpdateReleaseNotes = string.IsNullOrWhiteSpace(_latestUpdate.ReleaseNotes)
+                    ? string.Empty
+                    : _latestUpdate.ReleaseNotes.Trim();
+                UpdateStatusText = $"Update available: {_latestUpdate.TagName} (installed: v{CurrentVersion}).";
+            }
+            else
+            {
+                IsUpdateAvailable = false;
+                UpdateStatusText = $"DOpus Transcribe is up to date (v{CurrentVersion}).";
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Update check failed: {ex.Message}";
+        }
+        finally
+        {
+            IsCheckingUpdates = false;
+        }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (IsInstallingUpdate || _latestUpdate is null || !_latestUpdate.IsUpdateAvailable) return;
+        IsInstallingUpdate = true;
+        UpdateDownloadProgress = 0;
+        UpdateStatusText = "Downloading update package...";
+
+        try
+        {
+            var installDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
+            if (string.IsNullOrWhiteSpace(installDir))
+            {
+                installDir = AppSettings.AppDataDirectory;
+            }
+
+            var progress = new Progress<(double Percent, string Status)>(p =>
+            {
+                UpdateDownloadProgress = p.Percent;
+                UpdateStatusText = p.Status;
+            });
+
+            var launcherScript = await _updateService.DownloadAndStageUpdateAsync(
+                _latestUpdate.DownloadUrl,
+                installDir,
+                Environment.ProcessId,
+                progress);
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{launcherScript}\"",
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetTempPath()
+            });
+
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Update failed: {ex.Message}";
+            IsInstallingUpdate = false;
+        }
+    }
+
+    private void OpenUrl(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Could not open link: {ex.Message}";
+        }
     }
 
     private void SaveAndClose()

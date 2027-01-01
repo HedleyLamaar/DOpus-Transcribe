@@ -42,7 +42,7 @@ try {
         & $Installer
     }
 
-    Write-Host "`nDOpusWhisper updated successfully!" -ForegroundColor Green
+    Write-Host "`nDOpus Transcribe updated successfully!" -ForegroundColor Green
 }
 finally {
     if (Test-Path $TempRoot) {

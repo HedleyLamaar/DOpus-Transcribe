@@ -24,23 +24,31 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Determine Version
+        id: ver
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Restore, Build & Test
         run: |
-          dotnet build DOpusWhisper.sln -c Release
+          dotnet build DOpusWhisper.sln -c Release -p:Version="${{ steps.ver.outputs.version }}"
           dotnet test tests/DOpusWhisper.Core.Tests/DOpusWhisper.Core.Tests.csproj -c Release --no-build
 
       - name: Publish win-x64
         run: |
-          dotnet publish src/DOpusWhisper.App/DOpusWhisper.App.csproj -c Release -r win-x64 --self-contained false -o dist/DOpusWhisper-win-x64
+          dotnet publish src/DOpusWhisper.App/DOpusWhisper.App.csproj -c Release -r win-x64 --self-contained false -p:Version="${{ steps.ver.outputs.version }}" -o dist/DOpusWhisper-win-x64
           mkdir -p dist/DOpusWhisper-win-x64/dopus
           cp dopus/* dist/DOpusWhisper-win-x64/dopus/
-          cp installer/Install-DOpusWhisper.ps1 installer/Uninstall-DOpusWhisper.ps1 installer/Update-DOpusWhisper.ps1 README.md dist/DOpusWhisper-win-x64/
+          cp installer/Install-DOpusWhisper.ps1 installer/Uninstall-DOpusWhisper.ps1 installer/Update-DOpusWhisper.ps1 README.md LICENSE dist/DOpusWhisper-win-x64/
           cd dist && zip -r DOpusWhisper-win-x64.zip DOpusWhisper-win-x64
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ${{ steps.ver.outputs.tag }}
           generate_release_notes: true
           files: dist/DOpusWhisper-win-x64.zip

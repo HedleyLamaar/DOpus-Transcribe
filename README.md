@@ -1,4 +1,4 @@
-# DOpusWhisper — Directory Opus 13 GPU Audio Transcription Plugin
+# DOpus Transcribe — Directory Opus 13 GPU Audio Transcription Plugin
 
 Local GPU-accelerated audio transcription for **Directory Opus 13** using your verified `whisper.cpp` CUDA build (`b5907`, `ggml-large-v3-turbo-q5_0.bin`) paired with offline speaker diarization and saved voice profiles via `sherpa-onnx` (**zero Python, zero FFmpeg required**).
 
@@ -44,7 +44,7 @@ Local GPU-accelerated audio transcription for **Directory Opus 13** using your v
    ```
    *(Add `-DownloadDiarizationModels` to pre-download the ~33 MB `sherpa-onnx` models during install, or click **Download / Verify Models** later inside Settings.)*
 3. In Directory Opus 13:
-   - Verify **DOpus Whisper Transcribe** is enabled in **Settings → Preferences → Toolbars → Scripts**.
+   - Verify **DOpus Transcribe** is enabled in **Settings → Preferences → Toolbars → Scripts**.
    - Enter **Customize Toolbars** and drag `dopus\DOpusWhisper_Toolbar.dcf` onto a toolbar.
    - Follow [`dopus/ContextMenu_Setup.md`](dopus/ContextMenu_Setup.md) to bind right-click menu items to `.wav`, `.mp3`, `.flac`, `.ogg`.
 
@@ -56,13 +56,18 @@ Local GPU-accelerated audio transcription for **Directory Opus 13** using your v
 
 ## Development & Building
 
-- `src/DOpusWhisper.Core` — Cross-platform `.NET 8` library (models, stores, Whisper runner/warm server, Sherpa-ONNX diarization, folder watcher, formatters, IPC).
+- `src/DOpusWhisper.Core` — Cross-platform `.NET 8` library (models, stores, Whisper runner/warm server, Sherpa-ONNX diarization, folder watcher, formatters, IPC, GitHub update checker).
 - `src/DOpusWhisper.App` — `.NET 8` WPF Windows sidecar panel.
 - `tests/DOpusWhisper.Core.Tests` — xUnit test suite.
 - `dopus/` — Directory Opus 13 JScript add-in (`DOpusWhisper.js`), packaged `.osp`, `.dcf` toolbar button, and setup guide.
-- `installer/` — PowerShell installer/uninstaller/packager and Inno Setup script.
+- `installer/` — PowerShell installer/uninstaller/updater/packager and Inno Setup script.
 
 ```bash
 dotnet build DOpusWhisper.sln -c Release
 dotnet test tests/DOpusWhisper.Core.Tests/DOpusWhisper.Core.Tests.csproj -c Release
 ```
+
+## Author & License
+
+- **Author:** Berkeley Goodloe ([github.com/HedleyLamaar](https://github.com/HedleyLamaar))
+- **License:** Free to use without modification. See [`LICENSE`](LICENSE).

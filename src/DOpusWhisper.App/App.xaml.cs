@@ -51,8 +51,8 @@ public partial class App : Application
             catch { }
 
             MessageBox.Show(
-                $"DOpusWhisper encountered an error:\n\n{exArgs.Exception.Message}",
-                "DOpusWhisper Error",
+                $"DOpus Transcribe encountered an error:\n\n{exArgs.Exception.Message}",
+                "DOpus Transcribe Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             exArgs.Handled = true;

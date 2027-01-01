@@ -2,9 +2,9 @@
 // Provides WhisperTranscribe command, WhisperMarkDone helper, and WhisperStatus / WhisperPreview columns.
 
 function OnInit(initData) {
-    initData.name = "DOpus Whisper Transcribe";
-    initData.version = "1.0.0";
-    initData.copyright = "(c) 2026 DOpusWhisper";
+    initData.name = "DOpus Transcribe";
+    initData.version = "1.0.4";
+    initData.copyright = "(c) 2026 Berkeley Goodloe";
     initData.desc = "Local GPU-accelerated audio transcription via whisper.cpp with queue, folder watch, diarization, and docked/pop-out panel.";
     initData.default_enable = true;
     initData.min_version = "13.0";
@@ -17,14 +17,14 @@ function OnInit(initData) {
     initData.config_desc = DOpus.Create.Map(
         "AppExePath", "Optional override path to DOpusWhisper.App.exe (leave blank for %LOCALAPPDATA%\\DOpusWhisper\\DOpusWhisper.App.exe).",
         "CloseRightPanes", "Automatically close Viewer Pane and Metadata Pane before opening the Transcription Panel.",
-        "RestorePreviousPanes", "Pass previous right-pane state so DOpusWhisper restores them on close (if enabled in app Settings).",
+        "RestorePreviousPanes", "Pass previous right-pane state so DOpus Transcribe restores them on close (if enabled in app Settings).",
         "ShowUnsupportedWarning", "Show a message if selected files are not supported by whisper.cpp without FFmpeg."
     );
 }
 
 function OnAboutScript(aboutData) {
-    aboutData.name = "DOpus Whisper Transcribe";
-    aboutData.version = "1.0.0";
+    aboutData.name = "DOpus Transcribe";
+    aboutData.version = "1.0.4";
     aboutData.desc = "Integrates Directory Opus 13 with local whisper.cpp (CUDA) and sherpa-onnx offline speaker diarization.";
 }
 
@@ -32,8 +32,8 @@ function OnAddCommands(addCmdData) {
     var cmd = addCmdData.AddCommand();
     cmd.name = "WhisperTranscribe";
     cmd.method = "OnWhisperTranscribe";
-    cmd.desc = "Close right sidebar panes and open DOpusWhisper transcription panel with selected audio files.";
-    cmd.label = "Transcribe with Whisper";
+    cmd.desc = "Close right sidebar panes and open DOpus Transcribe panel with selected audio files.";
+    cmd.label = "Transcribe Audio";
     cmd.template = "QUEUE/S,PANEL/S,TOGGLE/S,POPOUT/S,SETTINGS/S";
     cmd.hide = false;
     cmd.icon = "sound";
@@ -78,7 +78,7 @@ function OnWhisperTranscribe(scriptCmdData) {
     var fsu = DOpus.FSUtil;
     if (!fsu.Exists(exePath)) {
         var dlg = func.Dlg();
-        dlg.title = "DOpus Whisper Transcribe";
+        dlg.title = "DOpus Transcribe";
         dlg.message = "Could not locate DOpusWhisper.App.exe at:\n" + exePath + "\n\nRun Install-DOpusWhisper.ps1 or configure AppExePath in Script Preferences.";
         dlg.buttons = "OK";
         dlg.icon = "error";
@@ -111,7 +111,7 @@ function OnWhisperTranscribe(scriptCmdData) {
 
     if (unsupportedCount > 0 && eligible.length === 0 && !isPanelOnly && !isToggle && !isSettings && Script.config.ShowUnsupportedWarning) {
         var warnDlg = func.Dlg();
-        warnDlg.title = "DOpus Whisper Transcribe";
+        warnDlg.title = "DOpus Transcribe";
         warnDlg.message = "Selected file format(s) are not supported without FFmpeg.\n\nNative supported formats: .wav, .mp3, .flac, .ogg\n(Install FFmpeg on PATH to automatically unlock .m4a, .mp4, .mkv, .webm, .opus.)";
         warnDlg.buttons = "OK";
         warnDlg.icon = "warning";
