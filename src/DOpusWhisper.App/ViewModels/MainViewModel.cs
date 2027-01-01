@@ -468,6 +468,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 RenameSpeakerRequested?.Invoke(this, seg);
         });
 
+        AppSettings.GlobalShowToolTips = _settings.ShowToolTips;
         UpdateModelBadge();
         LoadPersistedQueue();
         ReloadWatchers();
@@ -478,6 +479,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         new(_settings.Clone(), _profileStore, _diarizationService, updated =>
         {
             _settings = updated.Clone();
+            AppSettings.GlobalShowToolTips = _settings.ShowToolTips;
             PersistSettings();
             NotifySaveToggles();
             OnPropertyChanged(nameof(IsOverwriteMode));

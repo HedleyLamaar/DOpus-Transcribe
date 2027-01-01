@@ -62,6 +62,8 @@ public sealed class AppSettings
     public double DockedWidth { get; set; } = 440;
     public double UiScale { get; set; } = 1.0;
     public double ResultFontSize { get; set; } = 12.0;
+    public bool ShowToolTips { get; set; } = true;
+    public static bool GlobalShowToolTips { get; set; } = true;
     public bool DockInsideWhenRoom { get; set; } = false;
     public double PopoutWidth { get; set; } = 1060;
     public double PopoutHeight { get; set; } = 720;

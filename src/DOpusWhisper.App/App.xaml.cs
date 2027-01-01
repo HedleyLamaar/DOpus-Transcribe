@@ -1,5 +1,6 @@
 using System.Text;
 using System.Windows;
+using System.Windows.Controls;
 using DOpusWhisper.App.Services;
 using DOpusWhisper.App.ViewModels;
 using DOpusWhisper.App.Views;
@@ -20,6 +21,20 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        ToolTipService.InitialShowDelayProperty.OverrideMetadata(
+            typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(250));
+        EventManager.RegisterClassHandler(
+            typeof(FrameworkElement),
+            ToolTipService.ToolTipOpeningEvent,
+            new ToolTipEventHandler((_, args) =>
+            {
+                if (!AppSettings.GlobalShowToolTips)
+                {
+                    args.Handled = true;
+                }
+            }));
 
         DispatcherUnhandledException += (_, exArgs) =>
         {

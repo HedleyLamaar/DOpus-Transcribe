@@ -34,16 +34,25 @@
                             <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseDefaultOutputCommand}" />
                         </Grid>
 
-                        <CheckBox Content="Skip files that already have a matching transcript" IsChecked="{Binding Draft.SkipAlreadyTranscribed, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Copy transcript to clipboard automatically on completion" IsChecked="{Binding Draft.CopyToClipboardOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Restore previous DOpus right pane (Viewer/Metadata) when closing panel" IsChecked="{Binding Draft.RestorePreviousPaneOnClose, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Dock inside right side of windowed Listers even when screen room exists" IsChecked="{Binding Draft.DockInsideWhenRoom, Mode=TwoWay}" Margin="0,0,0,10" />
+                        <CheckBox Content="Skip files that already have a matching transcript" IsChecked="{Binding Draft.SkipAlreadyTranscribed, Mode=TwoWay}" Margin="0,0,0,4"
+                                  ToolTip="Skip queued files if an output transcript already exists." />
+                        <CheckBox Content="Copy transcript to clipboard automatically on completion" IsChecked="{Binding Draft.CopyToClipboardOnComplete, Mode=TwoWay}" Margin="0,0,0,4"
+                                  ToolTip="Automatically copy finished transcripts to the Windows clipboard." />
+                        <CheckBox Content="Restore previous DOpus right pane (Viewer/Metadata) when closing panel" IsChecked="{Binding Draft.RestorePreviousPaneOnClose, Mode=TwoWay}" Margin="0,0,0,4"
+                                  ToolTip="Re-open your previous Directory Opus right-hand pane when closing DOpusWhisper." />
+                        <CheckBox Content="Dock inside right side of windowed Listers even when screen room exists" IsChecked="{Binding Draft.DockInsideWhenRoom, Mode=TwoWay}" Margin="0,0,0,4"
+                                  ToolTip="Overlay inside the right edge of DOpus instead of docking beside it." />
+                        <CheckBox Content="Show tooltips on hover" IsChecked="{Binding Draft.ShowToolTips, Mode=TwoWay}" Margin="0,0,0,10"
+                                  ToolTip="Show or hide hover tooltips across DOpusWhisper (takes effect on Save)." />
 
-                        <CheckBox Content="Apply Directory Opus color label after transcribing" IsChecked="{Binding Draft.ApplyDOpusLabelOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <TextBox Text="{Binding Draft.DOpusLabelName, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" Margin="20,0,0,12" />
+                        <CheckBox Content="Apply Directory Opus color label after transcribing" IsChecked="{Binding Draft.ApplyDOpusLabelOnComplete, Mode=TwoWay}" Margin="0,0,0,4"
+                                  ToolTip="Tag transcribed audio files with a Directory Opus color/status label." />
+                        <TextBox Text="{Binding Draft.DOpusLabelName, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" Margin="20,0,0,12"
+                                 ToolTip="Name of the Directory Opus label to apply." />
 
                         <TextBlock Text="Optional Post-Transcribe Hook Command" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
-                        <TextBox Text="{Binding Draft.PostTranscribeHookCommand, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding Draft.PostTranscribeHookCommand, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,3"
+                                 ToolTip="Optional shell command or script to run after each completed transcription." />
                         <TextBlock Text="Placeholders: {audio}, {transcript}, {dir}, {stem}, {model}, {language}" FontSize="10" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12" />
 
                         <TextBlock Text="UI &amp; Display" FontWeight="SemiBold" Margin="0,0,0,6" />
@@ -60,21 +69,24 @@
                                     <Run Text="UI Scale (" /><Run Text="{Binding UiScale, StringFormat=P0}" /><Run Text=")" />
                                 </TextBlock>
                                 <Slider Minimum="0.85" Maximum="1.60" TickFrequency="0.05" IsSnapToTickEnabled="True"
-                                        Value="{Binding UiScale, Mode=TwoWay}" />
+                                        Value="{Binding UiScale, Mode=TwoWay}"
+                                        ToolTip="Scale the entire DOpusWhisper interface and window size (85% - 160%)." />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
                                     <Run Text="Transcript Font Size (" /><Run Text="{Binding Draft.ResultFontSize, StringFormat=F0}" /><Run Text=" pt)" />
                                 </TextBlock>
                                 <Slider Minimum="10" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True"
-                                        Value="{Binding Draft.ResultFontSize, Mode=TwoWay}" />
+                                        Value="{Binding Draft.ResultFontSize, Mode=TwoWay}"
+                                        ToolTip="Font size for transcript results (10 - 24 pt)." />
                             </StackPanel>
                             <StackPanel Grid.Column="4">
                                 <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
                                     <Run Text="Docked Width (" /><Run Text="{Binding Draft.DockedWidth}" /><Run Text=" px)" />
                                 </TextBlock>
                                 <Slider Minimum="340" Maximum="800" TickFrequency="20" IsSnapToTickEnabled="True"
-                                        Value="{Binding Draft.DockedWidth, Mode=TwoWay}" />
+                                        Value="{Binding Draft.DockedWidth, Mode=TwoWay}"
+                                        ToolTip="Base width of the docked sidebar panel before UI scaling (340 - 800 px)." />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -108,7 +120,8 @@
                         </Grid>
 
                         <TextBlock Text="Active Model (.bin)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding DiscoveredModels}" SelectedItem="{Binding Draft.SelectedModelPath, Mode=TwoWay}" IsEditable="True" Margin="0,0,0,10" />
+                        <ComboBox ItemsSource="{Binding DiscoveredModels}" SelectedItem="{Binding Draft.SelectedModelPath, Mode=TwoWay}" IsEditable="True" Margin="0,0,0,10"
+                                  ToolTip="Select a discovered GGML Whisper .bin model or paste a custom path." />
 
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
@@ -117,7 +130,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Language" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
-                                <ComboBox ItemsSource="{Binding AvailableLanguages}" SelectedItem="{Binding Draft.Language, Mode=TwoWay}" IsEditable="True" />
+                                <ComboBox ItemsSource="{Binding AvailableLanguages}" SelectedItem="{Binding Draft.Language, Mode=TwoWay}" IsEditable="True"
+                                          ToolTip="Spoken audio language code (or 'auto' for automatic detection)." />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Margin="14,0,0,0">
                                 <TextBlock Text="Custom Vocabulary / Initial Prompt (--prompt)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
@@ -125,13 +139,16 @@
                             </StackPanel>
                         </Grid>
 
-                        <CheckBox Content="Silence / Hallucination Guard (--no-speech-thold &amp; -mc 0)" IsChecked="{Binding Draft.EnableHallucinationGuard, Mode=TwoWay}" Margin="0,0,0,6" />
+                        <CheckBox Content="Silence / Hallucination Guard (--no-speech-thold &amp; -mc 0)" IsChecked="{Binding Draft.EnableHallucinationGuard, Mode=TwoWay}" Margin="0,0,0,6"
+                                  ToolTip="Reduces repeated phantom text during silent sections." />
                         <StackPanel Orientation="Horizontal" Margin="20,0,0,10">
                             <TextBlock Text="No-speech threshold:" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="11" Foreground="{StaticResource TextMuted}" />
-                            <TextBox Text="{Binding Draft.NoSpeechThreshold, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                            <TextBox Text="{Binding Draft.NoSpeechThreshold, UpdateSourceTrigger=PropertyChanged}" Width="60"
+                                     ToolTip="Probability threshold (0.0 - 1.0) above which a segment is treated as silence." />
                         </StackPanel>
 
-                        <CheckBox Content="Enable Silero VAD (--vad) when model path is set" IsChecked="{Binding Draft.EnableVad, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Enable Silero VAD (--vad) when model path is set" IsChecked="{Binding Draft.EnableVad, Mode=TwoWay}" Margin="0,0,0,4"
+                                  ToolTip="Use Silero Voice Activity Detection to skip non-speech segments." />
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

@@ -36,10 +36,7 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="🎙" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Whisper Transcribe" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <Border Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ComputeBadge}" FontSize="10" Foreground="{StaticResource TextMuted}" />
-                        </Border>
+                        <TextBlock Text="Whisper Transcribe" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -301,15 +298,15 @@
                         <!-- Results Actions -->
                         <WrapPanel Grid.Row="2" Margin="0,6,0,0">
                             <Button Content="📋 Copy" Style="{StaticResource AccentButton}" Padding="9,3" FontSize="11" Margin="0,0,4,2"
-                                    Command="{Binding CopyResultsCommand}" />
+                                    Command="{Binding CopyResultsCommand}" ToolTip="Copy transcript text to clipboard" />
                             <Button Content="💾 Save" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
-                                    Command="{Binding SaveNowCommand}" />
+                                    Command="{Binding SaveNowCommand}" ToolTip="Save transcript using active output settings" />
                             <Button Content="Save As…" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
-                                    Command="{Binding SaveAsCommand}" />
+                                    Command="{Binding SaveAsCommand}" ToolTip="Choose output folder and filename" />
                             <Button Content="Open" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,4,2"
-                                    Command="{Binding OpenSavedFileCommand}" />
+                                    Command="{Binding OpenSavedFileCommand}" ToolTip="Open saved transcript file" />
                             <Button Content="Clear" Style="{StaticResource DarkButton}" Padding="8,3" FontSize="11" Margin="0,0,0,2"
-                                    Command="{Binding ClearResultsCommand}" />
+                                    Command="{Binding ClearResultsCommand}" ToolTip="Clear transcript results view" />
                         </WrapPanel>
                     </Grid>
                 </Border>
@@ -317,7 +314,17 @@
 
             <!-- 5. Status Footer -->
             <Border Grid.Row="4" Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,1,0,0" Padding="10,4">
-                <TextBlock Text="{Binding StatusMessage}" FontSize="10" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="10" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                            ToolTip="Active Whisper model and compute device">
+                        <TextBlock Text="{Binding ComputeBadge}" FontSize="10" Foreground="{StaticResource TextMuted}" />
+                    </Border>
+                </Grid>
             </Border>
         </Grid>
     </Border>
