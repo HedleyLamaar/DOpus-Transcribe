@@ -260,7 +260,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string ConflictButtonLabel => IsOverwriteMode ? "Overwrite" : "Timestamp";
+    public string ConflictButtonLabel => IsOverwriteMode ? "Overwriting" : "Unique";
 
     public bool EnableDiarization
     {
