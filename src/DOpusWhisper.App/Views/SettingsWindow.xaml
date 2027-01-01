@@ -8,7 +8,7 @@
         Background="{StaticResource BgBase}">
     <Grid Margin="12">
         <Grid.LayoutTransform>
-            <ScaleTransform ScaleX="{Binding Draft.UiScale}" ScaleY="{Binding Draft.UiScale}" />
+            <ScaleTransform ScaleX="{Binding UiScale}" ScaleY="{Binding UiScale}" />
         </Grid.LayoutTransform>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -16,7 +16,72 @@
         </Grid.RowDefinitions>
 
         <TabControl Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderBrushDark}">
-            <!-- Tab 1: Engine & Model -->
+            <!-- Tab 1: General -->
+            <TabItem Header="General">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="Default Save Behavior (turn both off to prompt Save As on completion)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6" />
+                        <CheckBox Content="Auto-save in the same folder as the audio file" IsChecked="{Binding AutoSaveSameFolder, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Auto-save to default output folder below" IsChecked="{Binding AutoSaveDefaultFolder, Mode=TwoWay}" Margin="0,0,0,6" />
+
+                        <TextBlock Text="Default Output Folder" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Draft.DefaultOutputFolder, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseDefaultOutputCommand}" />
+                        </Grid>
+
+                        <CheckBox Content="Skip files that already have a matching transcript" IsChecked="{Binding Draft.SkipAlreadyTranscribed, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Copy transcript to clipboard automatically on completion" IsChecked="{Binding Draft.CopyToClipboardOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Restore previous DOpus right pane (Viewer/Metadata) when closing panel" IsChecked="{Binding Draft.RestorePreviousPaneOnClose, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <CheckBox Content="Dock inside right side of windowed Listers even when screen room exists" IsChecked="{Binding Draft.DockInsideWhenRoom, Mode=TwoWay}" Margin="0,0,0,10" />
+
+                        <CheckBox Content="Apply Directory Opus color label after transcribing" IsChecked="{Binding Draft.ApplyDOpusLabelOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding Draft.DOpusLabelName, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" Margin="20,0,0,12" />
+
+                        <TextBlock Text="Optional Post-Transcribe Hook Command" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding Draft.PostTranscribeHookCommand, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,3" />
+                        <TextBlock Text="Placeholders: {audio}, {transcript}, {dir}, {stem}, {model}, {language}" FontSize="10" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12" />
+
+                        <TextBlock Text="UI &amp; Display" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
+                                    <Run Text="UI Scale (" /><Run Text="{Binding UiScale, StringFormat=P0}" /><Run Text=")" />
+                                </TextBlock>
+                                <Slider Minimum="0.85" Maximum="1.60" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding UiScale, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
+                                    <Run Text="Transcript Font Size (" /><Run Text="{Binding Draft.ResultFontSize, StringFormat=F0}" /><Run Text=" pt)" />
+                                </TextBlock>
+                                <Slider Minimum="10" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        Value="{Binding Draft.ResultFontSize, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
+                                    <Run Text="Docked Width (" /><Run Text="{Binding Draft.DockedWidth}" /><Run Text=" px)" />
+                                </TextBlock>
+                                <Slider Minimum="340" Maximum="800" TickFrequency="20" IsSnapToTickEnabled="True"
+                                        Value="{Binding Draft.DockedWidth, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Engine & Model -->
             <TabItem Header="Engine &amp; Model">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                     <StackPanel>
@@ -96,71 +161,6 @@
 
                         <TextBlock Text="Extra whisper-cli flags" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
                         <TextBox Text="{Binding Draft.ExtraCliArgs, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- Tab 2: Output & Saving -->
-            <TabItem Header="Output &amp; Saving">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                    <StackPanel>
-                        <TextBlock Text="Default Save Behavior (turn both off to prompt Save As on completion)" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6" />
-                        <CheckBox Content="Auto-save in the same folder as the audio file" IsChecked="{Binding AutoSaveSameFolder, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Auto-save to default output folder below" IsChecked="{Binding AutoSaveDefaultFolder, Mode=TwoWay}" Margin="0,0,0,6" />
-
-                        <TextBlock Text="Default Output Folder" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding Draft.DefaultOutputFolder, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Grid.Column="1" Content="Browse…" Style="{StaticResource DarkButton}" Margin="6,0,0,0" Command="{Binding BrowseDefaultOutputCommand}" />
-                        </Grid>
-
-                        <CheckBox Content="Skip files that already have a matching transcript" IsChecked="{Binding Draft.SkipAlreadyTranscribed, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Copy transcript to clipboard automatically on completion" IsChecked="{Binding Draft.CopyToClipboardOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Restore previous DOpus right pane (Viewer/Metadata) when closing panel" IsChecked="{Binding Draft.RestorePreviousPaneOnClose, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <CheckBox Content="Dock inside right side of windowed Listers even when screen room exists" IsChecked="{Binding Draft.DockInsideWhenRoom, Mode=TwoWay}" Margin="0,0,0,10" />
-
-                        <CheckBox Content="Apply Directory Opus color label after transcribing" IsChecked="{Binding Draft.ApplyDOpusLabelOnComplete, Mode=TwoWay}" Margin="0,0,0,4" />
-                        <TextBox Text="{Binding Draft.DOpusLabelName, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" Margin="20,0,0,12" />
-
-                        <TextBlock Text="Optional Post-Transcribe Hook Command" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3" />
-                        <TextBox Text="{Binding Draft.PostTranscribeHookCommand, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,3" />
-                        <TextBlock Text="Placeholders: {audio}, {transcript}, {dir}, {stem}, {model}, {language}" FontSize="10" Foreground="{StaticResource TextMuted}" Margin="0,0,0,12" />
-
-                        <TextBlock Text="UI &amp; Display" FontWeight="SemiBold" Margin="0,0,0,6" />
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
-                                    <Run Text="UI Scale (" /><Run Text="{Binding Draft.UiScale, StringFormat=P0}" /><Run Text=")" />
-                                </TextBlock>
-                                <Slider Minimum="0.85" Maximum="1.60" TickFrequency="0.05" IsSnapToTickEnabled="True"
-                                        Value="{Binding Draft.UiScale, Mode=TwoWay}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
-                                    <Run Text="Transcript Font Size (" /><Run Text="{Binding Draft.ResultFontSize, StringFormat=F0}" /><Run Text=" pt)" />
-                                </TextBlock>
-                                <Slider Minimum="10" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True"
-                                        Value="{Binding Draft.ResultFontSize, Mode=TwoWay}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="4">
-                                <TextBlock FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,0,3">
-                                    <Run Text="Docked Width (" /><Run Text="{Binding Draft.DockedWidth}" /><Run Text=" px)" />
-                                </TextBlock>
-                                <Slider Minimum="340" Maximum="800" TickFrequency="20" IsSnapToTickEnabled="True"
-                                        Value="{Binding Draft.DockedWidth, Mode=TwoWay}" />
-                            </StackPanel>
-                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

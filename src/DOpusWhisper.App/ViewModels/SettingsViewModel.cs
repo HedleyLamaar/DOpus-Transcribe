@@ -39,6 +39,18 @@ public sealed class SettingsViewModel : ObservableObject
     public double ModelDownloadProgress { get => _modelDownloadProgress; set => SetProperty(ref _modelDownloadProgress, value); }
     public bool IsDownloadingModels { get => _isDownloadingModels; set => SetProperty(ref _isDownloadingModels, value); }
 
+    public double UiScale
+    {
+        get => _working.UiScale;
+        set
+        {
+            var clamped = Math.Clamp(value, 0.85, 1.60);
+            if (Math.Abs(_working.UiScale - clamped) < 0.001) return;
+            _working.UiScale = clamped;
+            OnPropertyChanged();
+        }
+    }
+
     public bool AutoSaveSameFolder
     {
         get => _working.AutoSaveSameFolder;

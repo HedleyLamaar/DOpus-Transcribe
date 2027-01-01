@@ -19,7 +19,7 @@ public partial class MainWindow : Window
         DataContext = _vm;
 
         _docking = new ListerDockingService(this);
-        _docking.Configure(_vm.Settings.DockedWidth, _vm.Settings.DockInsideWhenRoom);
+        _docking.Configure(ScaledDockedWidth(), _vm.Settings.DockInsideWhenRoom);
 
         _vm.PopOutChanged += (_, poppedOut) => ApplyLayoutMode(poppedOut);
         _vm.OpenSettingsRequested += (_, _) => OpenSettings();
@@ -41,9 +41,12 @@ public partial class MainWindow : Window
         };
     }
 
+    private int ScaledDockedWidth() =>
+        (int)Math.Round(_vm.Settings.DockedWidth * Math.Clamp(_vm.Settings.UiScale, 0.85, 1.60));
+
     public void UpdateListerTarget(ListerBounds bounds)
     {
-        _docking.Configure(_vm.Settings.DockedWidth, _vm.Settings.DockInsideWhenRoom, bounds);
+        _docking.Configure(ScaledDockedWidth(), _vm.Settings.DockInsideWhenRoom, bounds);
     }
 
     public void ShowAndActivate()
@@ -58,7 +61,8 @@ public partial class MainWindow : Window
         var settingsVm = _vm.CreateSettingsViewModel();
         var dlg = new SettingsWindow(settingsVm) { Owner = this };
         dlg.ShowDialog();
-        _docking.Configure(_vm.Settings.DockedWidth, _vm.Settings.DockInsideWhenRoom);
+        _docking.Configure(ScaledDockedWidth(), _vm.Settings.DockInsideWhenRoom);
+        ApplyLayoutMode(_vm.IsPoppedOut);
     }
 
     private void ApplyLayoutMode(bool poppedOut)
@@ -68,8 +72,10 @@ public partial class MainWindow : Window
             _docking.SetDockedMode(false);
             WindowStyle = WindowStyle.SingleBorderWindow;
             ResizeMode = ResizeMode.CanResize;
-            Width = Math.Max(820, _vm.Settings.PopoutWidth);
-            Height = Math.Max(540, _vm.Settings.PopoutHeight);
+            var scale = Math.Clamp(_vm.Settings.UiScale, 0.85, 1.60);
+            var work = SystemParameters.WorkArea;
+            Width = Math.Min(work.Width * 0.95, Math.Max(820, _vm.Settings.PopoutWidth) * scale);
+            Height = Math.Min(work.Height * 0.92, Math.Max(540, _vm.Settings.PopoutHeight) * scale);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             // Switch to spacious 2-column side-by-side layout
