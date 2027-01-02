@@ -163,6 +163,7 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand EnrollProfileFromClipCommand { get; }
     public RelayCommand AddSampleToProfileCommand { get; }
     public RelayCommand DeleteProfileCommand { get; }
+    public RelayCommand PickProfileColorCommand { get; }
     public RelayCommand RunDiagnosticsCommand { get; }
     public RelayCommand CopyDiagnosticsCommand { get; }
     public RelayCommand OpenUrlCommand { get; }
@@ -172,6 +173,7 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand OpenUpdateReleaseUrlCommand { get; }
     public RelayCommand SaveCommand { get; }
 
+    public event EventHandler<VoiceProfile>? PickProfileColorRequested;
     public event EventHandler? RequestClose;
 
     public SettingsViewModel(
@@ -202,6 +204,13 @@ public sealed class SettingsViewModel : ObservableObject
         EnrollProfileFromClipCommand = new RelayCommand(() => _ = EnrollProfileFromClipAsync(appendToSelected: false));
         AddSampleToProfileCommand = new RelayCommand(() => _ = EnrollProfileFromClipAsync(appendToSelected: true));
         DeleteProfileCommand = new RelayCommand(DeleteSelectedProfile);
+        PickProfileColorCommand = new RelayCommand(param =>
+        {
+            if (param is VoiceProfile profile)
+            {
+                PickProfileColorRequested?.Invoke(this, profile);
+            }
+        });
         RunDiagnosticsCommand = new RelayCommand(RunDiagnostics);
         CopyDiagnosticsCommand = new RelayCommand(CopyDiagnostics);
         OpenUrlCommand = new RelayCommand(param =>
@@ -350,6 +359,14 @@ public sealed class SettingsViewModel : ObservableObject
         _profileStore.Delete(SelectedProfile.Id);
         RefreshProfiles();
         SelectedProfile = VoiceProfiles.FirstOrDefault();
+    }
+
+    public void ApplyProfileColor(VoiceProfile profile, string colorHex)
+    {
+        _profileStore.SetColor(profile.Id, colorHex);
+        RefreshProfiles();
+        SelectedProfile = VoiceProfiles.FirstOrDefault(p => p.Id == profile.Id);
+        ModelDownloadStatus = $"Updated color for '{profile.Name}' to {colorHex}.";
     }
 
     private async Task CheckForUpdatesAsync()

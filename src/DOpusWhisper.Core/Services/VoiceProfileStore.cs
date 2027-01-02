@@ -67,14 +67,58 @@ public sealed class VoiceProfileStore
         }
     }
 
+    public string? GetColorForSpeaker(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        lock (_lock)
+        {
+            var profile = _profiles.FirstOrDefault(p =>
+                string.Equals(p.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+            return profile is null ? null : SpeakerColorPalette.NormalizeHex(profile.ColorHex);
+        }
+    }
+
+    public bool SetColor(string profileId, string colorHex)
+    {
+        var normalized = SpeakerColorPalette.NormalizeHex(colorHex)
+            ?? throw new ArgumentException($"Invalid hex color '{colorHex}'.", nameof(colorHex));
+        lock (_lock)
+        {
+            var profile = _profiles.FirstOrDefault(p => p.Id == profileId);
+            if (profile is null) return false;
+            profile.ColorHex = normalized;
+            AtomicFileHelper.WriteJsonAtomic(ProfilesPath, _profiles);
+            return true;
+        }
+    }
+
     public void Load()
     {
         lock (_lock)
         {
             _profiles = AtomicFileHelper.ReadJsonOrDefault<List<VoiceProfile>>(ProfilesPath) ?? [];
-            foreach (var p in _profiles)
+            var assignedColors = new List<string>();
+            var backfilled = false;
+            foreach (var p in _profiles.OrderBy(x => x.CreatedAt))
             {
                 RecomputeCentroid(p);
+                var existing = SpeakerColorPalette.NormalizeHex(p.ColorHex);
+                if (existing is null)
+                {
+                    existing = SpeakerColorPalette.PickContrastingColor(assignedColors);
+                    p.ColorHex = existing;
+                    backfilled = true;
+                }
+                else
+                {
+                    p.ColorHex = existing;
+                }
+                assignedColors.Add(existing);
+            }
+
+            if (backfilled)
+            {
+                AtomicFileHelper.WriteJsonAtomic(ProfilesPath, _profiles);
             }
         }
     }
@@ -109,13 +153,28 @@ public sealed class VoiceProfileStore
 
             if (profile is null)
             {
+                var existingColors = _profiles
+                    .OrderBy(p => p.CreatedAt)
+                    .Select(p => p.ColorHex)
+                    .ToList();
+
                 profile = new VoiceProfile
                 {
                     Name = trimmedName,
                     CreatedAt = DateTime.Now,
-                    UpdatedAt = DateTime.Now
+                    UpdatedAt = DateTime.Now,
+                    ColorHex = SpeakerColorPalette.PickContrastingColor(existingColors)
                 };
                 _profiles.Add(profile);
+            }
+            else if (SpeakerColorPalette.NormalizeHex(profile.ColorHex) is null)
+            {
+                var existingColors = _profiles
+                    .Where(p => p != profile)
+                    .OrderBy(p => p.CreatedAt)
+                    .Select(p => p.ColorHex)
+                    .ToList();
+                profile.ColorHex = SpeakerColorPalette.PickContrastingColor(existingColors);
             }
 
             if (profile.Samples.Count > 0 && profile.Samples[0].Embedding.Length != normalized.Length)

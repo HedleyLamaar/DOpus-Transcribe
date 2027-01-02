@@ -120,3 +120,29 @@ public sealed class StatusToBrushConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
         Binding.DoNothing;
 }
+
+public sealed class HexToBrushConverter : IValueConverter
+{
+    private static readonly SolidColorBrush FallbackBrush = CreateFrozen("#3B82F6");
+
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+    {
+        if (value is string hex && DOpusWhisper.Core.Services.SpeakerColorPalette.TryParseRgb(hex, out var r, out var g, out var b))
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
+        }
+        return FallbackBrush;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        Binding.DoNothing;
+
+    private static SolidColorBrush CreateFrozen(string hex)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        brush.Freeze();
+        return brush;
+    }
+}

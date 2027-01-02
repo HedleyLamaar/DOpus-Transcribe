@@ -285,8 +285,8 @@
                                                     <Button Visibility="{Binding HasSpeaker, Converter={StaticResource BoolToVis}}"
                                                             ToolTip="Click to assign speaker or save voice profile"
                                                             BorderThickness="0" Padding="6,1" Cursor="Hand"
-                                                            Background="{Binding SpeakerLabel, Converter={StaticResource SpeakerColor}}"
-                                                            Foreground="White" FontSize="10" FontWeight="SemiBold"
+                                                            Background="{Binding SpeakerColorHex, Converter={StaticResource HexToBrush}}"
+                                                            Foreground="{Binding SpeakerForegroundHex, Converter={StaticResource HexToBrush}}" FontSize="10" FontWeight="SemiBold"
                                                             Content="{Binding SpeakerLabel}"
                                                             Command="{Binding DataContext.RenameSpeakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}">

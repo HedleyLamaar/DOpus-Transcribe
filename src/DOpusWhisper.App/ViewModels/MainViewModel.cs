@@ -49,6 +49,7 @@ public sealed class QueueItemRow : ObservableObject
 public sealed class TranscriptSegmentRow : ObservableObject
 {
     private readonly Action<TranscriptSegmentRow>? _onTextEdited;
+    private readonly Func<string?, string>? _resolveSpeakerColor;
     private bool _isActivePlayback;
 
     public TranscriptSegment Model { get; }
@@ -57,6 +58,8 @@ public sealed class TranscriptSegmentRow : ObservableObject
     public string SpeakerLabel => string.IsNullOrWhiteSpace(Model.SpeakerLabel) ? string.Empty : Model.SpeakerLabel;
     public bool HasSpeaker => !string.IsNullOrWhiteSpace(Model.SpeakerLabel);
     public int? SpeakerClusterId => Model.SpeakerClusterId;
+    public string SpeakerColorHex => _resolveSpeakerColor?.Invoke(SpeakerLabel) ?? SpeakerColorPalette.GetFallbackColorForLabel(SpeakerLabel);
+    public string SpeakerForegroundHex => SpeakerColorPalette.IsLightColor(SpeakerColorHex) ? "#0F172A" : "#FFFFFF";
 
     public string Text
     {
@@ -77,10 +80,14 @@ public sealed class TranscriptSegmentRow : ObservableObject
         set => SetProperty(ref _isActivePlayback, value);
     }
 
-    public TranscriptSegmentRow(TranscriptSegment model, Action<TranscriptSegmentRow>? onTextEdited = null)
+    public TranscriptSegmentRow(
+        TranscriptSegment model,
+        Action<TranscriptSegmentRow>? onTextEdited = null,
+        Func<string?, string>? resolveSpeakerColor = null)
     {
         Model = model;
         _onTextEdited = onTextEdited;
+        _resolveSpeakerColor = resolveSpeakerColor;
     }
 
     public void Refresh()
@@ -89,6 +96,8 @@ public sealed class TranscriptSegmentRow : ObservableObject
         OnPropertyChanged(nameof(EndTimestampShort));
         OnPropertyChanged(nameof(SpeakerLabel));
         OnPropertyChanged(nameof(HasSpeaker));
+        OnPropertyChanged(nameof(SpeakerColorHex));
+        OnPropertyChanged(nameof(SpeakerForegroundHex));
         OnPropertyChanged(nameof(Text));
     }
 }
@@ -104,6 +113,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly AudioPreviewPlayer _previewPlayer;
     private readonly DOpusBridgeService _dopusBridge;
     private readonly Dictionary<string, TranscriptDocument> _completedDocs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _sessionSpeakerColors = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _recentSpeakerNames = [];
 
     private AppSettings _settings;
@@ -544,6 +554,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(ResultFontSize));
             UpdateModelBadge();
             ReloadWatchers();
+            RefreshSegmentColors();
             StatusMessage = "Settings saved.";
         });
 
@@ -824,7 +835,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         row.Refresh();
         var idx = SegmentRows.IndexOf(row);
-        var newRow = new TranscriptSegmentRow(newSeg, OnSegmentTextEdited);
+        var newRow = new TranscriptSegmentRow(newSeg, OnSegmentTextEdited, ResolveSpeakerColor);
         if (idx >= 0 && idx < SegmentRows.Count)
         {
             SegmentRows.Insert(idx + 1, newRow);
@@ -838,6 +849,46 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         RefreshDisplayedText();
         StatusMessage = $"Split entry at {newSeg.StartTimestampShort} (unsaved changes).";
         return newRow;
+    }
+
+    public void RefreshSegmentColors()
+    {
+        foreach (var r in SegmentRows)
+        {
+            r.Refresh();
+        }
+    }
+
+    private string ResolveSpeakerColor(string? speakerLabel)
+    {
+        if (string.IsNullOrWhiteSpace(speakerLabel))
+        {
+            return SpeakerColorPalette.Palette[0];
+        }
+
+        var profileColor = _profileStore.GetColorForSpeaker(speakerLabel);
+        if (profileColor is not null)
+        {
+            return profileColor;
+        }
+
+        if (Regex.IsMatch(speakerLabel.Trim(), @"^Speaker\s+\d+$", RegexOptions.IgnoreCase))
+        {
+            return SpeakerColorPalette.GetFallbackColorForLabel(speakerLabel);
+        }
+
+        if (_sessionSpeakerColors.TryGetValue(speakerLabel.Trim(), out var cached))
+        {
+            return cached;
+        }
+
+        var existingColors = _profileStore.GetAllOrderedByRecent()
+            .Select(p => p.ColorHex)
+            .Concat(_sessionSpeakerColors.Values)
+            .ToList();
+        var picked = SpeakerColorPalette.PickContrastingColor(existingColors);
+        _sessionSpeakerColors[speakerLabel.Trim()] = picked;
+        return picked;
     }
 
     public void PreviewSelected()
@@ -1021,11 +1072,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _currentDocument = doc;
         _lastSavedPaths = savedPaths.ToList();
         HasUnsavedChanges = false;
-        ResultsTitle = $"RESULTS — {doc.SourceFileName}";
+        ResultsTitle = "RESULTS";
         SegmentRows.Clear();
         foreach (var seg in doc.Segments)
         {
-            SegmentRows.Add(new TranscriptSegmentRow(seg, OnSegmentTextEdited));
+            SegmentRows.Add(new TranscriptSegmentRow(seg, OnSegmentTextEdited, ResolveSpeakerColor));
         }
         RefreshDisplayedText();
         OnPropertyChanged(nameof(HasActiveResult));

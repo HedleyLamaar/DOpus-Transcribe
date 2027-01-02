@@ -1,0 +1,119 @@
+<Window x:Class="DOpusWhisper.App.Views.ColorPickerDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Choose Speaker Color"
+        Width="400" Height="410"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        Background="{StaticResource BgBase}">
+    <Grid Margin="16">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="DialogScaleTransform" ScaleX="1" ScaleY="1" />
+        </Grid.LayoutTransform>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Live Speaker Pill Preview -->
+        <Border Grid.Row="0"
+                Background="{StaticResource BgCard}"
+                BorderBrush="{StaticResource BorderBrushDark}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12"
+                Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Preview:"
+                           FontSize="12"
+                           Foreground="{StaticResource TextMuted}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,10,0" />
+                <Border x:Name="PreviewPill"
+                        Grid.Column="1"
+                        CornerRadius="4"
+                        Padding="10,4"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="PreviewLabel"
+                               Text="Speaker"
+                               FontSize="12"
+                               FontWeight="SemiBold" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Curated Swatches -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,12">
+            <TextBlock Text="Quick Palette"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMuted}"
+                       Margin="0,0,0,6" />
+            <UniformGrid x:Name="SwatchesGrid" Columns="8" />
+        </StackPanel>
+
+        <!-- Custom RGB Sliders -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,10">
+            <TextBlock Text="Custom Color (RGB)"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMuted}"
+                       Margin="0,0,0,6" />
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="34" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="R" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <Slider x:Name="RedSlider" Grid.Column="1" Minimum="0" Maximum="255" IsSnapToTickEnabled="True" TickFrequency="1"
+                        VerticalAlignment="Center" Margin="6,0" ValueChanged="OnRgbSliderChanged" />
+                <TextBlock x:Name="RedValueText" Grid.Column="2" FontSize="11" TextAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="34" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="G" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <Slider x:Name="GreenSlider" Grid.Column="1" Minimum="0" Maximum="255" IsSnapToTickEnabled="True" TickFrequency="1"
+                        VerticalAlignment="Center" Margin="6,0" ValueChanged="OnRgbSliderChanged" />
+                <TextBlock x:Name="GreenValueText" Grid.Column="2" FontSize="11" TextAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="34" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="B" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <Slider x:Name="BlueSlider" Grid.Column="1" Minimum="0" Maximum="255" IsSnapToTickEnabled="True" TickFrequency="1"
+                        VerticalAlignment="Center" Margin="6,0" ValueChanged="OnRgbSliderChanged" />
+                <TextBlock x:Name="BlueValueText" Grid.Column="2" FontSize="11" TextAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Hex:" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox x:Name="HexTextBox" Width="100" FontFamily="Consolas" TextChanged="OnHexTextChanged" />
+                <Border x:Name="HexPreviewBox" Width="32" Height="22" CornerRadius="3" Margin="8,0,0,0"
+                        BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Spacer -->
+        <Grid Grid.Row="3" />
+
+        <!-- Actions -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Cancel" Style="{StaticResource DarkButton}" Width="78" Margin="0,0,8,0" IsCancel="True" />
+            <Button Content="Apply" Style="{StaticResource AccentButton}" Width="78" IsDefault="True" Click="OnApplyClick" />
+        </StackPanel>
+    </Grid>
+</Window>

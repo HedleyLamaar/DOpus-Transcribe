@@ -141,6 +141,62 @@ public class VoiceProfileAndAlignmentTests : IDisposable
         Assert.Equal("Laura Holliday", seg2.SpeakerLabel);
     }
 
+    [Fact]
+    public void SpeakerColorPalette_NormalizesChecksLuminanceAndAvoidsCollisions()
+    {
+        Assert.Equal("#AABBCC", SpeakerColorPalette.NormalizeHex("#abc"));
+        Assert.Equal("#123456", SpeakerColorPalette.NormalizeHex("123456"));
+        Assert.Null(SpeakerColorPalette.NormalizeHex("not-a-color"));
+
+        Assert.True(SpeakerColorPalette.IsLightColor("#FFFF00"));
+        Assert.False(SpeakerColorPalette.IsLightColor("#1E3A5F"));
+
+        var c1 = SpeakerColorPalette.GetFallbackColorForLabel("Speaker 1");
+        var c2 = SpeakerColorPalette.GetFallbackColorForLabel("Speaker 2");
+        var c3 = SpeakerColorPalette.GetFallbackColorForLabel("Speaker 3");
+        Assert.NotEqual(c1, c2);
+        Assert.NotEqual(c2, c3);
+        Assert.NotEqual(c1, c3);
+    }
+
+    [Fact]
+    public void VoiceProfileStore_AssignsContrastingColorsPersistsSetColorAndBackfillsLegacy()
+    {
+        var store = new VoiceProfileStore(_tempDir);
+        var p1 = store.AddOrAppendSample("Berkeley Goodloe", [1f, 0f, 0f], "a.wav");
+        Thread.Sleep(10);
+        var p2 = store.AddOrAppendSample("Laura Holliday", [0f, 1f, 0f], "b.wav");
+        Thread.Sleep(10);
+        var p3 = store.AddOrAppendSample("John Smith", [0f, 0f, 1f], "c.wav");
+
+        Assert.NotNull(SpeakerColorPalette.NormalizeHex(p1.ColorHex));
+        Assert.NotEqual(p1.ColorHex, p2.ColorHex);
+        Assert.NotEqual(p2.ColorHex, p3.ColorHex);
+        Assert.NotEqual(p1.ColorHex, p3.ColorHex);
+
+        Assert.True(store.SetColor(p2.Id, "#00ff88"));
+        var reloaded = new VoiceProfileStore(_tempDir);
+        Assert.Equal("#00FF88", reloaded.GetColorForSpeaker("laura holliday"));
+
+        // Simulate legacy profiles.json without ColorHex fields
+        var legacyDir = Path.Combine(_tempDir, "legacy");
+        Directory.CreateDirectory(legacyDir);
+        var legacyPath = Path.Combine(legacyDir, "profiles.json");
+        File.WriteAllText(legacyPath, """
+        [
+          { "id": "1", "name": "Alice", "createdAt": "2026-01-01T10:00:00", "updatedAt": "2026-01-01T10:00:00", "samples": [] },
+          { "id": "2", "name": "Bob", "createdAt": "2026-01-01T10:01:00", "updatedAt": "2026-01-01T10:01:00", "samples": [] }
+        ]
+        """);
+
+        var legacyStore = new VoiceProfileStore(legacyDir);
+        var alice = legacyStore.GetByName("Alice")!;
+        var bob = legacyStore.GetByName("Bob")!;
+        Assert.NotNull(SpeakerColorPalette.NormalizeHex(alice.ColorHex));
+        Assert.NotNull(SpeakerColorPalette.NormalizeHex(bob.ColorHex));
+        Assert.NotEqual(alice.ColorHex, bob.ColorHex);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true);

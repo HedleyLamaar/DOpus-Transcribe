@@ -32,6 +32,7 @@
     <vm:BoolToVisibilityConverter x:Key="BoolToVis" />
     <vm:InverseBoolConverter x:Key="InvBool" />
     <vm:SpeakerColorConverter x:Key="SpeakerColor" />
+    <vm:HexToBrushConverter x:Key="HexToBrush" />
     <vm:StatusToBrushConverter x:Key="StatusBrush" />
 
     <!-- Base Window / Text -->

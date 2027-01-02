@@ -17,6 +17,17 @@ public partial class SettingsWindow : Window
                 ApplyWindowScale(viewModel.UiScale);
             }
         };
+        viewModel.PickProfileColorRequested += (_, profile) =>
+        {
+            var dlg = new ColorPickerDialog(profile.Name, profile.ColorHex, viewModel.UiScale)
+            {
+                Owner = this
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                viewModel.ApplyProfileColor(profile, dlg.SelectedColorHex);
+            }
+        };
         viewModel.RequestClose += (_, _) =>
         {
             DialogResult = true;

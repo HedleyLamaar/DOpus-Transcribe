@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         var settingsVm = _vm.CreateSettingsViewModel();
         var dlg = new SettingsWindow(settingsVm) { Owner = this };
         dlg.ShowDialog();
+        _vm.RefreshSegmentColors();
         _docking.Configure(ScaledDockedWidth(), _vm.Settings.DockInsideWhenRoom);
         ApplyLayoutMode(_vm.IsPoppedOut);
     }

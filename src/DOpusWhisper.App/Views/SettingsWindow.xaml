@@ -288,10 +288,34 @@
                     <ListView Grid.Row="2" ItemsSource="{Binding VoiceProfiles}" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}" Margin="0,0,0,8">
                         <ListView.View>
                             <GridView>
-                                <GridViewColumn Header="Speaker Name" Width="220" DisplayMemberBinding="{Binding Name}" />
-                                <GridViewColumn Header="Samples" Width="80" DisplayMemberBinding="{Binding SampleCount}" />
-                                <GridViewColumn Header="Dim" Width="70" DisplayMemberBinding="{Binding EmbeddingDim}" />
-                                <GridViewColumn Header="Updated" Width="150" DisplayMemberBinding="{Binding UpdatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                                <GridViewColumn Header="Speaker Name" Width="200" DisplayMemberBinding="{Binding Name}" />
+                                <GridViewColumn Header="Samples" Width="70" DisplayMemberBinding="{Binding SampleCount}" />
+                                <GridViewColumn Header="Dim" Width="60" DisplayMemberBinding="{Binding EmbeddingDim}" />
+                                <GridViewColumn Header="Updated" Width="145" DisplayMemberBinding="{Binding UpdatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                                <GridViewColumn Header="Color" Width="78">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Cursor="Hand"
+                                                    Padding="0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    ToolTip="Click to pick speaker color"
+                                                    Command="{Binding DataContext.PickProfileColorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Width="48"
+                                                                Height="18"
+                                                                CornerRadius="3"
+                                                                Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}"
+                                                                BorderBrush="{StaticResource BorderBrushDark}"
+                                                                BorderThickness="1" />
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
                             </GridView>
                         </ListView.View>
                     </ListView>
