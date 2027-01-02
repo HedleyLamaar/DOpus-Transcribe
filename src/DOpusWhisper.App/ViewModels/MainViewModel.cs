@@ -201,8 +201,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string ActiveSpeedText
     {
         get => _activeSpeedText;
-        set => SetProperty(ref _activeSpeedText, value);
+        set
+        {
+            if (SetProperty(ref _activeSpeedText, value))
+            {
+                OnPropertyChanged(nameof(HasActiveSpeedText));
+            }
+        }
     }
+
+    public bool HasActiveSpeedText => !string.IsNullOrWhiteSpace(_activeSpeedText);
 
     public string ComputeBadge
     {

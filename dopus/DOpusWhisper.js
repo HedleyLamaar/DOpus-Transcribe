@@ -3,7 +3,7 @@
 
 function OnInit(initData) {
     initData.name = "DOpus Transcribe";
-    initData.version = "1.0.7";
+    initData.version = "1.0.8";
     initData.copyright = "(c) 2026 Berkeley Goodloe";
     initData.desc = "Local GPU-accelerated audio transcription via whisper.cpp with queue, folder watch, diarization, and docked/pop-out panel.";
     initData.default_enable = true;
@@ -24,7 +24,7 @@ function OnInit(initData) {
 
 function OnAboutScript(aboutData) {
     aboutData.name = "DOpus Transcribe";
-    aboutData.version = "1.0.7";
+    aboutData.version = "1.0.8";
     aboutData.desc = "Integrates Directory Opus 13 with local whisper.cpp (CUDA) and sherpa-onnx offline speaker diarization.";
 }
 

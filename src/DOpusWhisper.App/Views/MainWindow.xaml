@@ -70,8 +70,8 @@
                             <TextBlock Text="{Binding ActiveFileName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
                                 <TextBlock Text="{Binding ActiveStage}" FontSize="11" Foreground="{StaticResource TextMuted}" />
-                                <TextBlock Text="  ·  " FontSize="11" Foreground="{StaticResource TextMuted}"
-                                           Visibility="{Binding ActiveSpeedText.Length, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text=" | " FontSize="11" Foreground="{StaticResource TextMuted}"
+                                           Visibility="{Binding HasActiveSpeedText, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock Text="{Binding ActiveSpeedText}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
                             </StackPanel>
                         </StackPanel>
