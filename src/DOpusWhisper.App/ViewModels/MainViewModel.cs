@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using DOpusWhisper.App.Services;
@@ -47,20 +48,45 @@ public sealed class QueueItemRow : ObservableObject
 
 public sealed class TranscriptSegmentRow : ObservableObject
 {
+    private readonly Action<TranscriptSegmentRow>? _onTextEdited;
+    private bool _isActivePlayback;
+
     public TranscriptSegment Model { get; }
     public string StartTimestampShort => Model.StartTimestampShort;
-    public string Text => Model.Text;
+    public string EndTimestampShort => Model.EndTimestampShort;
     public string SpeakerLabel => string.IsNullOrWhiteSpace(Model.SpeakerLabel) ? string.Empty : Model.SpeakerLabel;
     public bool HasSpeaker => !string.IsNullOrWhiteSpace(Model.SpeakerLabel);
     public int? SpeakerClusterId => Model.SpeakerClusterId;
 
-    public TranscriptSegmentRow(TranscriptSegment model)
+    public string Text
+    {
+        get => Model.Text;
+        set
+        {
+            if (TranscriptEditor.UpdateSegmentText(Model, value))
+            {
+                OnPropertyChanged();
+                _onTextEdited?.Invoke(this);
+            }
+        }
+    }
+
+    public bool IsActivePlayback
+    {
+        get => _isActivePlayback;
+        set => SetProperty(ref _isActivePlayback, value);
+    }
+
+    public TranscriptSegmentRow(TranscriptSegment model, Action<TranscriptSegmentRow>? onTextEdited = null)
     {
         Model = model;
+        _onTextEdited = onTextEdited;
     }
 
     public void Refresh()
     {
+        OnPropertyChanged(nameof(StartTimestampShort));
+        OnPropertyChanged(nameof(EndTimestampShort));
         OnPropertyChanged(nameof(SpeakerLabel));
         OnPropertyChanged(nameof(HasSpeaker));
         OnPropertyChanged(nameof(Text));
@@ -78,11 +104,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly AudioPreviewPlayer _previewPlayer;
     private readonly DOpusBridgeService _dopusBridge;
     private readonly Dictionary<string, TranscriptDocument> _completedDocs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<string> _recentSpeakerNames = [];
 
     private AppSettings _settings;
     private bool _isPoppedOut;
     private bool _isQueueExpanded = true;
     private bool _showPlainTextResults;
+    private bool _clickToPlayResults = true;
+    private bool _hasUnsavedChanges;
     private bool _isRunningAll;
     private bool _isBusy;
     private double _activeProgress;
@@ -309,6 +338,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         get => _settings.OutputFormats.HasFlag(OutputFormatFlags.Md);
         set => ToggleFormat(OutputFormatFlags.Md, value);
+    }
+
+    public bool ClickToPlayResults
+    {
+        get => _clickToPlayResults;
+        set => SetProperty(ref _clickToPlayResults, value);
+    }
+
+    public bool HasUnsavedChanges
+    {
+        get => _hasUnsavedChanges;
+        set => SetProperty(ref _hasUnsavedChanges, value);
     }
 
     public string WatchingSummary
@@ -623,9 +664,53 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public async Task ApplySpeakerRenameAsync(TranscriptSegmentRow segRow, string newName, bool saveAsVoiceProfile)
+    public (IReadOnlyList<string> OrderedSpeakers, IReadOnlyCollection<string> ProfileNames) GetSpeakerPickerOptions()
+    {
+        var profiles = _profileStore.GetAllOrderedByRecent();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<string>();
+
+        void AddIfValid(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var trimmed = name.Trim();
+            if (seen.Add(trimmed))
+            {
+                ordered.Add(trimmed);
+            }
+        }
+
+        foreach (var recent in _recentSpeakerNames)
+        {
+            AddIfValid(recent);
+        }
+
+        foreach (var p in profiles)
+        {
+            AddIfValid(p.Name);
+        }
+
+        if (_currentDocument is not null)
+        {
+            foreach (var sp in _currentDocument.UniqueSpeakers)
+            {
+                if (!Regex.IsMatch(sp, @"^Speaker\s+\d+$", RegexOptions.IgnoreCase))
+                {
+                    AddIfValid(sp);
+                }
+            }
+        }
+
+        return (ordered, profiles.Select(p => p.Name).ToList());
+    }
+
+    public async Task ApplySpeakerRenameAsync(TranscriptSegmentRow segRow, string newName, bool applyToAllMatching, bool saveAsVoiceProfile)
     {
         if (_currentDocument is null || string.IsNullOrWhiteSpace(newName)) return;
+
+        var trimmedName = newName.Trim();
+        _recentSpeakerNames.RemoveAll(s => string.Equals(s, trimmedName, StringComparison.OrdinalIgnoreCase));
+        _recentSpeakerNames.Insert(0, trimmedName);
 
         string? profileId = null;
         if (saveAsVoiceProfile)
@@ -635,23 +720,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 var clusterId = segRow.SpeakerClusterId;
                 float[]? embedding = null;
 
-                if (clusterId.HasValue && _currentDocument.ClusterEmbeddings.TryGetValue(clusterId.Value, out var existingEmb) && existingEmb.Length > 0)
+                if (applyToAllMatching && clusterId.HasValue && _currentDocument.ClusterEmbeddings.TryGetValue(clusterId.Value, out var existingEmb) && existingEmb.Length > 0)
                 {
                     embedding = existingEmb;
                 }
                 else
                 {
-                    var matchingRanges = _currentDocument.Segments
-                        .Where(s => clusterId.HasValue ? s.SpeakerClusterId == clusterId : string.Equals(s.SpeakerLabel, segRow.SpeakerLabel, StringComparison.OrdinalIgnoreCase))
-                        .Select(s => (s.Start.TotalSeconds, s.End.TotalSeconds))
-                        .ToList();
+                    var matchingRanges = applyToAllMatching
+                        ? _currentDocument.Segments
+                            .Where(s => clusterId.HasValue ? s.SpeakerClusterId == clusterId : string.Equals(s.SpeakerLabel, segRow.SpeakerLabel, StringComparison.OrdinalIgnoreCase))
+                            .Select(s => (s.Start.TotalSeconds, s.End.TotalSeconds))
+                            .ToList()
+                        : new List<(double, double)> { (segRow.Model.Start.TotalSeconds, segRow.Model.End.TotalSeconds) };
 
                     embedding = await _diarizationService.ExtractEmbeddingForSegmentsAsync(
                         _currentDocument.SourceFilePath, matchingRanges, _settings);
                 }
 
                 var profile = _profileStore.AddOrAppendSample(
-                    newName,
+                    trimmedName,
                     embedding,
                     _currentDocument.SourceFilePath,
                     segRow.Model.Start.TotalSeconds,
@@ -661,22 +748,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
             catch (Exception ex)
             {
-                StatusMessage = $"Renamed speaker, but could not save voice profile: {ex.Message}";
+                StatusMessage = $"Assigned speaker, but could not save voice profile: {ex.Message}";
             }
         }
+        else
+        {
+            _profileStore.MarkAssigned(trimmedName);
+        }
 
-        var count = SpeakerAlignmentEngine.RenameSpeaker(
-            _currentDocument,
-            segRow.SpeakerClusterId,
-            segRow.SpeakerLabel,
-            newName,
-            profileId);
+        var count = applyToAllMatching
+            ? SpeakerAlignmentEngine.RenameSpeaker(
+                _currentDocument,
+                segRow.SpeakerClusterId,
+                segRow.SpeakerLabel,
+                trimmedName,
+                profileId)
+            : SpeakerAlignmentEngine.RenameSingleSegment(
+                _currentDocument,
+                segRow.Model,
+                trimmedName,
+                profileId);
 
         foreach (var r in SegmentRows) r.Refresh();
         RefreshDisplayedText();
 
-        // Update already-saved transcript files if any exist
-        if (_lastSavedPaths.Count > 0)
+        // Update already-saved transcript files only when there are no pending inline edits
+        if (!HasUnsavedChanges && _lastSavedPaths.Count > 0)
         {
             foreach (var saved in _lastSavedPaths.ToList())
             {
@@ -691,12 +788,48 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 var text = TranscriptFormatter.Format(_currentDocument, fmt, _settings.IncludeTimestampsInTxt, _settings.IncludeSpeakersInTxt);
                 AtomicFileHelper.WriteTextAtomic(saved, text);
             }
-            StatusMessage = $"Renamed {count} segment(s) to '{newName}' and updated saved file(s).";
+            StatusMessage = $"Assigned {count} segment(s) to '{trimmedName}' and updated saved file(s).";
+        }
+        else if (_lastSavedPaths.Count > 0)
+        {
+            HasUnsavedChanges = true;
+            StatusMessage = $"Assigned {count} segment(s) to '{trimmedName}' (click Save to write pending edits).";
         }
         else if (!saveAsVoiceProfile)
         {
-            StatusMessage = $"Renamed {count} segment(s) to '{newName}'.";
+            StatusMessage = $"Assigned {count} segment(s) to '{trimmedName}'.";
         }
+    }
+
+    private void OnSegmentTextEdited(TranscriptSegmentRow row)
+    {
+        HasUnsavedChanges = true;
+        RefreshDisplayedText();
+    }
+
+    public TranscriptSegmentRow? SplitSegmentAt(TranscriptSegmentRow row, int caretIndex)
+    {
+        if (_currentDocument is null) return null;
+
+        var newSeg = TranscriptEditor.SplitSegment(_currentDocument, row.Model, caretIndex);
+        if (newSeg is null) return null;
+
+        row.Refresh();
+        var idx = SegmentRows.IndexOf(row);
+        var newRow = new TranscriptSegmentRow(newSeg, OnSegmentTextEdited);
+        if (idx >= 0 && idx < SegmentRows.Count)
+        {
+            SegmentRows.Insert(idx + 1, newRow);
+        }
+        else
+        {
+            SegmentRows.Add(newRow);
+        }
+
+        HasUnsavedChanges = true;
+        RefreshDisplayedText();
+        StatusMessage = $"Split entry at {newSeg.StartTimestampShort} (unsaved changes).";
+        return newRow;
     }
 
     public void PreviewSelected()
@@ -717,7 +850,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _previewPlayer.Seek(TimeSpan.FromSeconds(seconds));
     }
 
-    private void SeekToSegment(TranscriptSegmentRow? row)
+    public void SeekToSegment(TranscriptSegmentRow? row)
     {
         if (row is null || _currentDocument is null) return;
         try
@@ -811,6 +944,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (saved.Count > 0)
             {
                 _lastSavedPaths = saved;
+                HasUnsavedChanges = false;
                 if (SelectedQueueItem is not null && string.Equals(SelectedQueueItem.FilePath, _currentDocument.SourceFilePath, StringComparison.OrdinalIgnoreCase))
                 {
                     SelectedQueueItem.Model.OutputPaths = saved;
@@ -850,6 +984,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _currentDocument = null;
         _lastSavedPaths = [];
+        HasUnsavedChanges = false;
         SegmentRows.Clear();
         PlainTextResult = string.Empty;
         ResultsTitle = "RESULTS";
@@ -877,11 +1012,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _currentDocument = doc;
         _lastSavedPaths = savedPaths.ToList();
+        HasUnsavedChanges = false;
         ResultsTitle = $"RESULTS — {doc.SourceFileName}";
         SegmentRows.Clear();
         foreach (var seg in doc.Segments)
         {
-            SegmentRows.Add(new TranscriptSegmentRow(seg));
+            SegmentRows.Add(new TranscriptSegmentRow(seg, OnSegmentTextEdited));
         }
         RefreshDisplayedText();
         OnPropertyChanged(nameof(HasActiveResult));
@@ -951,6 +1087,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             PreviewPositionSeconds = Math.Clamp(pos.TotalSeconds, 0, PreviewDurationSeconds);
         }
         PreviewTimeText = $"{FormatMmSs(pos)} / {FormatMmSs(dur)}";
+
+        var isCurrentDocPlaying = _currentDocument is not null &&
+            string.Equals(_previewPlayer.CurrentFilePath, _currentDocument.SourceFilePath, StringComparison.OrdinalIgnoreCase) &&
+            (_previewPlayer.IsPlaying || _previewPlayer.IsPaused);
+
+        for (var i = 0; i < SegmentRows.Count; i++)
+        {
+            var seg = SegmentRows[i].Model;
+            var isLast = i == SegmentRows.Count - 1;
+            SegmentRows[i].IsActivePlayback = isCurrentDocPlaying &&
+                pos >= seg.Start &&
+                (isLast ? pos <= seg.End : pos < seg.End);
+        }
     }
 
     private Task<string?> PromptSavePathOnUiAsync(QueueItem item, TranscriptDocument doc, string defaultExtension)

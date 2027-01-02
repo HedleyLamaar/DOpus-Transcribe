@@ -26,6 +26,31 @@ public sealed class VoiceProfileStore
         }
     }
 
+    public IReadOnlyList<VoiceProfile> GetAllOrderedByRecent()
+    {
+        lock (_lock)
+        {
+            return _profiles
+                .OrderByDescending(p => p.LastAssignedAt ?? p.UpdatedAt)
+                .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+    }
+
+    public bool MarkAssigned(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        lock (_lock)
+        {
+            var profile = _profiles.FirstOrDefault(p =>
+                string.Equals(p.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (profile is null) return false;
+            profile.LastAssignedAt = DateTime.Now;
+            AtomicFileHelper.WriteJsonAtomic(ProfilesPath, _profiles);
+            return true;
+        }
+    }
+
     public VoiceProfile? GetById(string id)
     {
         lock (_lock)
@@ -108,6 +133,7 @@ public sealed class VoiceProfileStore
                 Embedding = normalized
             });
             profile.UpdatedAt = DateTime.Now;
+            profile.LastAssignedAt = DateTime.Now;
             RecomputeCentroid(profile);
             AtomicFileHelper.WriteJsonAtomic(ProfilesPath, _profiles);
             return profile;

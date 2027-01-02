@@ -100,6 +100,47 @@ public class VoiceProfileAndAlignmentTests : IDisposable
         Assert.NotEqual(labels[0], labels[2]);
     }
 
+    [Fact]
+    public void VoiceProfileStore_OrdersByMostRecentlyAssignedAndPersists()
+    {
+        var store = new VoiceProfileStore(_tempDir);
+        store.AddOrAppendSample("First", [1f, 0f, 0f], "a.wav");
+        Thread.Sleep(15);
+        store.AddOrAppendSample("Second", [0f, 1f, 0f], "b.wav");
+
+        var initial = store.GetAllOrderedByRecent();
+        Assert.Equal("Second", initial[0].Name);
+
+        Thread.Sleep(15);
+        Assert.True(store.MarkAssigned("first"));
+
+        var reloaded = new VoiceProfileStore(_tempDir);
+        var ordered = reloaded.GetAllOrderedByRecent();
+        Assert.Equal("First", ordered[0].Name);
+        Assert.Equal("Second", ordered[1].Name);
+        Assert.NotNull(ordered[0].LastAssignedAt);
+    }
+
+    [Fact]
+    public void SpeakerAlignmentEngine_RenameSingleSegment_DetachesFromCluster()
+    {
+        var seg1 = new TranscriptSegment { Index = 0, SpeakerClusterId = 3, SpeakerLabel = "Speaker 4", Text = "One" };
+        var seg2 = new TranscriptSegment { Index = 1, SpeakerClusterId = 3, SpeakerLabel = "Speaker 4", Text = "Two" };
+        var doc = new TranscriptDocument { Segments = [seg1, seg2], ClusterLabels = new() { [3] = "Speaker 4" } };
+
+        var singleCount = SpeakerAlignmentEngine.RenameSingleSegment(doc, seg1, "John Smith", "prof-john");
+        Assert.Equal(1, singleCount);
+        Assert.Equal("John Smith", seg1.SpeakerLabel);
+        Assert.Null(seg1.SpeakerClusterId);
+        Assert.Equal("prof-john", seg1.MatchedProfileId);
+        Assert.Equal("Speaker 4", seg2.SpeakerLabel);
+
+        var bulkCount = SpeakerAlignmentEngine.RenameSpeaker(doc, 3, "Speaker 4", "Laura Holliday", "prof-laura");
+        Assert.Equal(1, bulkCount);
+        Assert.Equal("John Smith", seg1.SpeakerLabel);
+        Assert.Equal("Laura Holliday", seg2.SpeakerLabel);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir)) Directory.Delete(_tempDir, true);

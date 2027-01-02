@@ -1,13 +1,17 @@
 <Window x:Class="DOpusWhisper.App.Views.SpeakerRenameDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Rename Speaker"
-        Width="360" Height="210"
+        Title="Assign Speaker"
+        Width="440" Height="390"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         Background="{StaticResource BgBase}">
     <Grid Margin="16">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="DialogScaleTransform" ScaleX="1" ScaleY="1" />
+        </Grid.LayoutTransform>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -16,31 +20,66 @@
         </Grid.RowDefinitions>
 
         <TextBlock x:Name="PromptText"
-                   Text="Rename speaker across all matching turns:"
-                   FontSize="12"
-                   Foreground="{StaticResource TextMuted}"
-                   Margin="0,0,0,8" />
-
-        <TextBox x:Name="SpeakerNameBox"
-                 Grid.Row="1"
-                 Margin="0,0,0,10"
-                 FontSize="13" />
-
-        <CheckBox x:Name="SaveProfileCheck"
-                  Grid.Row="2"
-                  Content="Save / update voice profile for future recordings"
-                  IsChecked="True"
-                  Margin="0,0,0,6" />
-
-        <TextBlock Grid.Row="3"
-                   Text="If a profile with this name already exists, this speaker's voice embedding will be added to improve accuracy."
+                   Text="Assign speaker:"
+                   FontSize="13"
+                   FontWeight="SemiBold"
                    TextWrapping="Wrap"
-                   FontSize="11"
-                   Foreground="{StaticResource TextMuted}" />
+                   Margin="0,0,0,10" />
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Cancel" Style="{StaticResource DarkButton}" Width="74" Margin="0,0,8,0" IsCancel="True" />
-            <Button Content="Apply" Style="{StaticResource AccentButton}" Width="74" IsDefault="True" Click="OnApplyClick" />
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <TextBlock Text="Select existing speaker (most recent first):"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMuted}"
+                       Margin="0,0,0,4" />
+            <ComboBox x:Name="ExistingSpeakerCombo"
+                      IsEditable="False"
+                      SelectionChanged="OnExistingSpeakerSelectionChanged" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock Text="Or enter a new speaker name:"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMuted}"
+                       Margin="0,0,0,4" />
+            <TextBox x:Name="NewSpeakerNameBox"
+                     FontSize="13"
+                     TextChanged="OnNewSpeakerTextChanged" />
+            <TextBlock x:Name="DuplicateHintText"
+                       FontSize="11"
+                       Foreground="{StaticResource WarningBrush}"
+                       TextWrapping="Wrap"
+                       Visibility="Collapsed"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Margin="0,2,0,10">
+            <TextBlock Text="Apply to:"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMuted}"
+                       Margin="0,0,0,3" />
+            <RadioButton x:Name="ScopeAllRadio"
+                         GroupName="AssignScope"
+                         IsChecked="True"
+                         Margin="0,2,0,4" />
+            <RadioButton x:Name="ScopeSingleRadio"
+                         GroupName="AssignScope"
+                         Content="This entry only" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="4" Margin="0,0,0,8">
+            <CheckBox x:Name="SaveProfileCheck"
+                      Content="Save / update voice profile for future recordings"
+                      IsChecked="True"
+                      Margin="0,0,0,4" />
+            <TextBlock Text="If a profile with this name already exists, this audio sample will be added to improve accuracy."
+                       TextWrapping="Wrap"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMuted}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Cancel" Style="{StaticResource DarkButton}" Width="78" Margin="0,0,8,0" IsCancel="True" />
+            <Button Content="Apply" Style="{StaticResource AccentButton}" Width="78" IsDefault="True" Click="OnApplyClick" />
         </StackPanel>
     </Grid>
 </Window>

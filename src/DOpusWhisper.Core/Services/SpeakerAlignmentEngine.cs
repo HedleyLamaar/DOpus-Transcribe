@@ -194,6 +194,23 @@ public static class SpeakerAlignmentEngine
         return updated;
     }
 
+    public static int RenameSingleSegment(TranscriptDocument document, TranscriptSegment segment, string newLabel, string? profileId = null)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(segment);
+        ArgumentException.ThrowIfNullOrWhiteSpace(newLabel);
+
+        if (!document.Segments.Contains(segment))
+        {
+            return 0;
+        }
+
+        segment.SpeakerLabel = newLabel.Trim();
+        segment.SpeakerClusterId = null;
+        segment.MatchedProfileId = profileId;
+        return 1;
+    }
+
     /// <summary>
     /// Simple agglomerative cosine-distance clustering used when pyannote segmentation model is unavailable.
     /// </summary>

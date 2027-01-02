@@ -270,12 +270,18 @@
 
                     <!-- Thresholds -->
                     <WrapPanel Grid.Row="1" Margin="0,0,0,10">
-                        <TextBlock Text="Voice match threshold:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding Draft.VoiceMatchThreshold}" Width="52" Margin="0,0,14,0" />
-                        <TextBlock Text="Cluster distance:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding Draft.DiarizationClusterThreshold}" Width="52" Margin="0,0,14,0" />
-                        <TextBlock Text="Speakers (-1 = auto):" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" />
-                        <TextBox Text="{Binding Draft.ExpectedSpeakerCount}" Width="44" />
+                        <TextBlock Text="Voice match threshold:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0"
+                                   ToolTip="How closely a voice must match a saved profile (0.0-1.0, default 0.58). Increase (e.g. 0.65-0.75) for stricter matching with fewer false matches; decrease (e.g. 0.45-0.55) to recognize saved voices more easily across noisy audio or different mics. (Does not affect speed.)" />
+                        <TextBox Text="{Binding Draft.VoiceMatchThreshold}" Width="52" Margin="0,0,14,0"
+                                 ToolTip="How closely a voice must match a saved profile (0.0-1.0, default 0.58). Increase (e.g. 0.65-0.75) for stricter matching with fewer false matches; decrease (e.g. 0.45-0.55) to recognize saved voices more easily across noisy audio or different mics. (Does not affect speed.)" />
+                        <TextBlock Text="Cluster distance:" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0"
+                                   ToolTip="Controls how aggressively unknown voices are separated (0.0-1.0, default 0.50). Decrease (e.g. 0.35-0.45) if two people are merged into one speaker; increase (e.g. 0.55-0.70) if one person is split into multiple Speaker labels." />
+                        <TextBox Text="{Binding Draft.DiarizationClusterThreshold}" Width="52" Margin="0,0,14,0"
+                                 ToolTip="Controls how aggressively unknown voices are separated (0.0-1.0, default 0.50). Decrease (e.g. 0.35-0.45) if two people are merged into one speaker; increase (e.g. 0.55-0.70) if one person is split into multiple Speaker labels." />
+                        <TextBlock Text="Speakers (-1 = auto):" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0"
+                                   ToolTip="Expected number of speakers in a recording. Leave at -1 for auto-detect, or set an exact count (e.g. 2) to improve separation." />
+                        <TextBox Text="{Binding Draft.ExpectedSpeakerCount}" Width="44"
+                                 ToolTip="Expected number of speakers in a recording. Leave at -1 for auto-detect, or set an exact count (e.g. 2) to improve separation." />
                     </WrapPanel>
 
                     <!-- Saved Profiles -->

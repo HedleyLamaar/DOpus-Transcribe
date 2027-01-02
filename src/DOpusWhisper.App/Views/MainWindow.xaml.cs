@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using DOpusWhisper.App.Services;
 using DOpusWhisper.App.ViewModels;
 using DOpusWhisper.Core.Models;
@@ -128,11 +130,90 @@ public partial class MainWindow : Window
 
     private async void OnRenameSpeakerRequested(object? sender, TranscriptSegmentRow segRow)
     {
-        var dlg = new SpeakerRenameDialog(segRow.SpeakerLabel) { Owner = this };
+        var (existingSpeakers, profileNames) = _vm.GetSpeakerPickerOptions();
+        var dlg = new SpeakerRenameDialog(segRow.SpeakerLabel, existingSpeakers, profileNames, _vm.UiScale)
+        {
+            Owner = this
+        };
         if (dlg.ShowDialog() == true)
         {
-            await _vm.ApplySpeakerRenameAsync(segRow, dlg.SpeakerName, dlg.SaveAsVoiceProfile);
+            await _vm.ApplySpeakerRenameAsync(segRow, dlg.SpeakerName, dlg.ApplyToAllMatching, dlg.SaveAsVoiceProfile);
         }
+    }
+
+    private void OnSegmentContainerPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_vm.ClickToPlayResults || sender is not FrameworkElement fe || fe.DataContext is not TranscriptSegmentRow row)
+        {
+            return;
+        }
+
+        var origin = e.OriginalSource as DependencyObject;
+        if (FindVisualAncestor<Button>(origin) is not null)
+        {
+            return;
+        }
+
+        if (FindVisualAncestor<TextBox>(origin) is TextBox tb && tb.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        _vm.SeekToSegment(row);
+    }
+
+    private void OnSegmentTextPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (sender is TextBox tb && tb.DataContext is TranscriptSegmentRow row)
+        {
+            var newRow = _vm.SplitSegmentAt(row, tb.CaretIndex);
+            if (newRow is not null)
+            {
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (SegmentItemsControl.ItemContainerGenerator.ContainerFromItem(newRow) is DependencyObject container)
+                    {
+                        var nextTb = FindVisualChild<TextBox>(container);
+                        if (nextTb is not null)
+                        {
+                            nextTb.Focus();
+                            nextTb.CaretIndex = 0;
+                        }
+                    }
+                }, DispatcherPriority.Loaded);
+            }
+        }
+    }
+
+    private static T? FindVisualAncestor<T>(DependencyObject? current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T match) return match;
+            current = current is Visual
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+        return null;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) return match;
+            var found = FindVisualChild<T>(child);
+            if (found is not null) return found;
+        }
+        return null;
     }
 
     private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e)

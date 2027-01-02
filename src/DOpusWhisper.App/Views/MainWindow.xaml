@@ -234,18 +234,42 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding ResultsTitle}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                            <ToggleButton Grid.Column="1" Content="Plain Text" Style="{StaticResource PillToggle}" Padding="6,2" FontSize="10"
-                                          IsChecked="{Binding ShowPlainTextResults, Mode=TwoWay}" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ResultsTitle}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Text="● Unsaved" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                           Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVis}}"
+                                           ToolTip="You have unsaved transcript edits. Click Save to write changes to disk." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ToggleButton Content="Click-to-Play" Style="{StaticResource PillToggle}" Padding="6,2" FontSize="10" Margin="0,0,4,0"
+                                              IsChecked="{Binding ClickToPlayResults, Mode=TwoWay}"
+                                              ToolTip="When enabled, clicking an entry jumps audio playback to that section. Turn off to edit text silently." />
+                                <ToggleButton Content="Plain Text" Style="{StaticResource PillToggle}" Padding="6,2" FontSize="10"
+                                              IsChecked="{Binding ShowPlainTextResults, Mode=TwoWay}" />
+                            </StackPanel>
                         </Grid>
 
-                        <!-- Interactive Diarized Segments View (clickable speaker pills + click-to-seek timestamps) -->
+                        <!-- Interactive Diarized Segments View (clickable speaker pills, click-to-play, inline edit + Enter to split) -->
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                                       Visibility="{Binding ShowPlainTextResults, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
-                            <ItemsControl ItemsSource="{Binding SegmentRows}">
+                            <ItemsControl x:Name="SegmentItemsControl" ItemsSource="{Binding SegmentRows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource BgInput}" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="0,0,0,1" Padding="6,5">
+                                        <Border Padding="6,5" PreviewMouseLeftButtonDown="OnSegmentContainerPreviewMouseDown">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource BgInput}" />
+                                                    <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDark}" />
+                                                    <Setter Property="BorderThickness" Value="0,0,0,1" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActivePlayback}" Value="True">
+                                                            <Setter Property="Background" Value="#1B2638" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                            <Setter Property="BorderThickness" Value="3,0,0,1" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
                                             <Grid>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
@@ -259,7 +283,7 @@
                                                             Command="{Binding DataContext.SeekToSegmentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}" />
                                                     <Button Visibility="{Binding HasSpeaker, Converter={StaticResource BoolToVis}}"
-                                                            ToolTip="Click to rename speaker or save voice profile"
+                                                            ToolTip="Click to assign speaker or save voice profile"
                                                             BorderThickness="0" Padding="6,1" Cursor="Hand"
                                                             Background="{Binding SpeakerLabel, Converter={StaticResource SpeakerColor}}"
                                                             Foreground="White" FontSize="10" FontWeight="SemiBold"
@@ -275,9 +299,12 @@
                                                         </Button.Template>
                                                     </Button>
                                                 </StackPanel>
-                                                <TextBlock Grid.Row="1" Text="{Binding Text}" TextWrapping="Wrap"
-                                                           FontSize="{Binding DataContext.ResultFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                           LineHeight="20" />
+                                                <TextBox Grid.Row="1"
+                                                         Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource SegmentEditTextBox}"
+                                                         FontSize="{Binding DataContext.ResultFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                         PreviewKeyDown="OnSegmentTextPreviewKeyDown"
+                                                         ToolTip="Click to edit text. Press Enter mid-line to split into a new entry with adjusted timestamps." />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

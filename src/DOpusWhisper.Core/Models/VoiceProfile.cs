@@ -16,6 +16,7 @@ public sealed class VoiceProfile
     public string Name { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime UpdatedAt { get; set; } = DateTime.Now;
+    public DateTime? LastAssignedAt { get; set; }
     public float[] CentroidEmbedding { get; set; } = [];
     public List<VoiceProfileSample> Samples { get; set; } = [];
     public int EmbeddingDim => CentroidEmbedding.Length;
